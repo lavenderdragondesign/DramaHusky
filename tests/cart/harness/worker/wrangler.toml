@@ -1,0 +1,27 @@
+# tests/cart/harness/worker/wrangler.toml
+# Harness-only miniflare/wrangler config for the View Cart staging harness.
+# Runs the harness worker (worker.js in this folder — a stand-in for the real
+# storefront Worker owned by workstream A) against the mock origin.
+# The real storefront wrangler.toml lives at storefront/wrangler.toml.
+name = "dh-cart-harness"
+compatibility_date = "2026-12-04"
+main = "worker.js"
+
+# Local KV SETTINGS, seeded with the 99 storefront defaults + cart defaults.
+# Seeding (from repo root):
+#   node tests/cart/harness/worker/seed-settings.mjs > tests/cart/harness/worker/.dev.vars.seed.json
+#   wrangler dev --local --config tests/cart/harness/worker/wrangler.toml
+# NOTE: wrangler dev serves worker.js as a module Worker; the mock origin
+# must be running first (node tests/cart/harness/mock-origin/server.js 18080).
+# The plain-node path needs no wrangler at all:
+#   node tests/cart/harness/mock-origin/server.js 18080 &
+#   node tests/cart/harness/worker/worker.js 18787 18080
+#   node tests/cart/run-acceptance.js
+
+[[kv_namespaces]]
+binding = "SETTINGS"
+id = "local-dev-only"
+
+[vars]
+LDD_SAFE_MODE = "0"
+MOCK_ORIGIN_PORT = "18080"

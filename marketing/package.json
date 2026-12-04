@@ -1,0 +1,1 @@
+{"description":"DramaHusky Studio — Marketing Worker (engagement events, D1 analytics, Klaviyo, feeds)","devDependencies":{"esbuild":"^0.28.0","wrangler":"^4.0.0"},"name":"drama-husky-marketing","private":true,"scripts":{"build":"esbuild src/index.js --bundle --format=esm --outfile=dist/worker.js","deploy":"wrangler deploy","dev":"wrangler dev"},"type":"module","version":"1.8.0"}

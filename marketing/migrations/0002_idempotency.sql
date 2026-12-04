@@ -1,0 +1,20 @@
+-- 0002_idempotency.sql — NOTE: there is intentionally NO D1 table here.
+--
+-- Server-side event idempotency (new in P0, see marketing/src/events.js)
+-- uses Cloudflare KV, not D1:
+--   key:   idem:<idempotency-key>
+--   value: JSON {status, body} of the original response
+--   TTL:   24 hours (expirationTtl 86400)
+--
+-- Why KV and not D1:
+--   1. TTL is built in. KV entries expire automatically after 24h.
+--      A D1 dedupe table would need a scheduled cleanup job (a cron
+--      trigger) to prune stale keys, and P0 has no cron.
+--   2. Dedupe state is ephemeral by design. A key only needs to live long
+--      enough to catch client retries / double-sends. It is not history
+--      and must never be confused with the engagement table.
+--   3. Keeping it out of D1 keeps the analytics database to one table and
+--      avoids any migration risk to existing engagement history.
+--
+-- No schema change is required for idempotency. This file exists only so
+-- the migration sequence documents the decision.

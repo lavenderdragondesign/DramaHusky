@@ -1,0 +1,21 @@
+# storefront/wrangler.toml — Worker `dramahusky-newest-sort2` (live storefront).
+# Bindings (verified live 2026-12-04 via Cloudflare API): SETTINGS KV (config),
+# ADMIN_TOKEN (secret), LDD_SAFE_MODE (var, currently "0").
+# Live worker name is `dramahusky-newest-sort2`, NOT `ldd` — `ldd` is a
+# different worker (no bindings) routed only on lddstores.com/*.
+# Live zone routes (verified): dramahusky.com/*, dramahusky.com/__ldd/*,
+# dramahusky.com/, dramahusky.com/products* → dramahusky-newest-sort2;
+# dramahusky.com/ldd-marketing* → marketing worker.
+
+name = "dramahusky-newest-sort2"
+main = "dist/worker.js"
+compatibility_date = "2026-11-21"
+
+[[kv_namespaces]]
+binding = "SETTINGS"
+# Live namespace id verified 2026-12-04 via Cloudflare API (DRAMAHUSKY_SETTINGS).
+id = "ba63b93acc9448a2875142042691648f"
+
+[vars]
+# Emergency safe mode: '1' bypasses all enhancement (fail open to native).
+LDD_SAFE_MODE = "0"

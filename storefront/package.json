@@ -1,0 +1,17 @@
+{
+  "description": "DramaHusky Studio v1.8 \u2014 storefront Worker (ldd). Modular rebuild of LDD ULTRA v6.4.84.",
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "wrangler": "^4.171.0"
+  },
+  "name": "dramahusky-storefront",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-client-bundle.mjs && esbuild src/index.js --bundle --outfile=dist/worker.js --format=esm",
+    "check": "node --check src/index.js",
+    "dev": "wrangler dev",
+    "build:client": "node scripts/build-client-bundle.mjs"
+  },
+  "type": "module",
+  "version": "1.8.0"
+}

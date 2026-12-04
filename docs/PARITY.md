@@ -1,0 +1,159 @@
+# DramaHusky Studio v1.8 — Parity Matrix (Workstream A, P0)
+
+Source of truth: `STOREFRONT_ORIGINAL.js` (LDD ULTRA v6.4.84, SHA-256
+`16858e5c…f442e2`) and `MARKETING_ORIGINAL.js` (MARKETING ULTRA v1.3.6).
+Phase 0 evidence is in `STATUS.md` (project root). Every row below maps an
+original behaviour to its new module. "Ported" means behaviour preserved in
+the modular code; "Condensed" means the logic was rewritten in modular form
+with the same observable behaviour (storage keys, fetch targets, share URLs,
+copy, thresholds) — the original client code is single-line-per-function
+minified JS, so a byte-identical port was neither possible nor the goal.
+"Open" means a known gap that needs a follow-up before staging.
+
+## Routes
+
+| Original (line 2) | New location | Status |
+|---|---|---|
+| GET/HEAD `/google054e566d33b5b149.html` | `storefront/src/index.js` + `routes.js` | Ported |
+| GET/HEAD `/__ldd/beans.gif`, `/__ldd/beans.png` (inlined base64, `public, max-age=86400`, nosniff) | `storefront/src/assets.js` (`beansAliasResponse` 302s to versioned raw URL; bytes now in `assets/beans/`) | Ported (delivery changed: 302 to versioned URL instead of inline bytes — ARCHITECTURE.md principle 2) |
+| `/ldd-control` → admin (no auth on page) | `storefront/src/admin.js` (`adminShell`, `handleAdmin`) | Ported — see security note below |
+| `/ldd-control/settings` GET/PUT, Bearer ADMIN_TOKEN, 50 KB cap, origin check, KV `config` | `storefront/src/admin.js` (`handleSettings`) + `shared/security.js` | Ported |
+| Policy pages (`/policies/*`, shipping/privacy/refund/terms) light-mode style injection | `storefront/src/enhance.js` (`enhancePolicyPage`, `POLICY_STYLE`) | Ported |
+| Enhancement allowlist: `/`, `/products/*`, `/collections/*`, `/about`, `/contact`, `/faq`, `/shipping`, `/blog`, `/ldd-faq`, `/ldd-shipping`, `/ldd-blog` | `storefront/src/routes.js` (`ENHANCE_RE`, `ENHANCE_EXACT`) | Ported |
+| Protected regex checkout/payment(s)/order(s)/account/auth/api/login/register | `routes.js` (`PROTECTED_RE`) | Ported |
+| `.xml/.csv/.json` passthrough | `routes.js` (`PASSTHROUGH_EXT_RE`) | Ported |
+| `ldd-*` → canonical 302s (`/ldd-faq`→`/faq` etc.) | `routes.js` (`CANONICAL_REDIRECTS`), `index.js` | Ported |
+| Custom pages faq/shipping/blog via `customPage()` | `storefront/src/pages.js` | Ported (shell CSS condensed — see note) |
+| `/ldd-marketing/client.js` injected on every enhanced page, but NO `/ldd-marketing/*` branch in the storefront | `storefront/src/enhance.js` (`MARKETING_CLIENT_TAG`, injected first, verbatim) | Ported as-is; serving route is an open live-verification question (ARCHITECTURE.md) — not assumed |
+| Transformed responses: `cache-control: private, no-store`, etag/last-modified stripped | `enhance.js` (`enhanceResponse`) | Ported |
+| Safe mode `LDD_SAFE_MODE==='1'` bypasses enhancement | `index.js`, `config.js` (`isSafeMode`) | Ported |
+
+## Settings — storefront (99 keys)
+
+All 99 defaults with EXACT key names/defaults from original line 3:
+`shared/config-schema.js` (`storefrontDefaults`), generated snapshot
+`config/storefront.defaults.json` (99 keys, verified by `config/generate-defaults.js`).
+`normalize()` ported rule-for-rule from original line 9: type-check vs
+defaults, clamps (beansSize 80–240, beansBottom 0–300, beansIdleSeconds
+15–180, beansBubbleSeconds 2–30, welcomeDelay 0–60, bannerRotation 2–60,
+bannerHeight 100–160, neon sizes, neonButton gaps/padding/radius/size,
+spotlightHeadingSize 16–36, shockwaveGlowLevel 0–100), hex validation,
+imageShape allowlist (original/circle/rounded/square/teardrop), headline
+truncation to 100 chars, shockwaveGlowDuration allowlist
+0|1|3|5|10|always, starter-page fill for empty faq/shipping/blog, and the
+migration one-shots v51 (imageShape→circle), v53 (welcomeDelay→0.25),
+v649 (old purple button colors rewritten).
+
+### v53 welcomeDelay quirk (flagged, preserved)
+`normalize()` resets a saved `welcomeDelay` to 0.25 whenever the saved
+config has `v53Migrated !== true` — even if the saved value was deliberate.
+Flagged in a code comment in `shared/config-schema.js`. Do NOT silently
+change this; changing it needs Pete's call.
+
+## Settings — marketing
+
+**Key-count correction:** STATUS.md §Marketing and ARCHITECTURE.md say the
+marketing base has "33 keys". The supplied `MARKETING_ORIGINAL.js` `base`
+contains exactly **26 keys** (counted 2026-12-04 from the source:
+enabled, analytics, publicCounters, showViews, showFavorites, showShares,
+hideZero, counterSize, counterColor, favoriteColor, exit, email, organic,
+exitMax, exitDays, exitSeconds, beansSize, headline, message, cta, target,
+emailHeadline, emailMessage, delay, privacy, products). The source is
+authoritative: `shared/config-schema.js` (`marketingDefaults`) and
+`config/marketing.defaults.json` carry the 26 real keys. No keys were
+invented to reach 33. `normalizeMarketing()` ports the original marketing
+`normalize()` (300-char truncations, exit/beans clamps, legacy headline
+rewrites, counterSize 10–22, hex checks, path validation, products[] filter
+≤500). The marketing worker (workstream B) imports this schema.
+
+## Clients (original lines 5693–6019)
+
+| Original function | New module | Status / notes |
+|---|---|---|
+| `installDarkMode` | `clients/dark-mode.js` | Ported (toggle `#ldd-theme-toggle`, `ldd-dark-preference`, dialog suspension) |
+| `neonClient` | `clients/neon.js` | Ported (CSS vars, centered options) |
+| `stickyPurchaseClient` | `clients/sticky.js` | Ported (5 newest via `/products?sort=newest`, 12 s rotation) |
+| `recommendationStyleClient` | `clients/recommendations.js` | Ported ("MORE DRAMA, PLEASE!") |
+| `purchaseAccessClient` (View Cart) | — (workstream C) | NOT in this tree. Registry has `// TODO(P0-C): register cart.js`; `enhance.js` has the no-op `maybeReserveCartSlot` hook |
+| `ultraInject` | `clients/inject.js` → `storefront/src/inject.js` | Ported (same order, `<` → `\u003c`, cleanShopping override). Main `client(c)` is split into sub-clients, each serialized with the full config |
+| `client` (main) — dock/Beans | `clients/beans.js` | Ported (shadow host `#ldd-v2`, GIF↔PNG wake, idle/bubble timers, extra nav, footer credit "Customizations made with ♥ by Andrea", image shape/glow, Source Code Pro, legacy-key deletion) |
+| `client` — banner + countdown | `clients/banner.js` | Ported (bannerHeight/color/link/extra/rotation, DAYS/HRS/MIN/SEC, campaign fields, expiry hides countdown) |
+| `client` — welcome popup | `clients/welcome.js` | Ported (`ldd-welcome-dismissed`, sessionStorage `ldd-welcome-seen`, focus return) |
+| `client` — back-to-top | `clients/back-top.js` | Ported (500 px threshold) |
+| `client` — shop tools: search | `clients/search.js` | Ported (fuzzy search over `/meta-feed.csv` + 11 collections, native-search interception) |
+| `client` — shop tools: favorites | `clients/favorites.js` | Ported (`ldd-shop-v2-favorites`, POST `/ldd-marketing/event` favorite_add/remove, `ldd-count-update`) |
+| `client` — shop tools: share | `clients/share.js` | Ported (facebook/pinterest/twitter/instagram/copy/native share URLs verbatim) |
+| `client` — shop tools: grid + badges | `clients/grid.js` | Ported (`ldd-shop-v2-grid` compact/large, SALE badge on verified price drop) |
+| `client` — perf | `clients/perf.js` | Ported (`ldd-perf-metrics` LCP/CLS/TTFB, hover prefetch max 5, lazy images, background suspension flag) |
+| `customPage` | `storefront/src/pages.js` | Ported (titles, icons, 12-collection nav, block rendering, `esc()`). NOTE: the original line 5967 embeds a long header/style shell; the P0 port keeps the same structure/titles/nav with condensed CSS. A P1 visual pass may restyle; content/behaviour unchanged |
+| `sizeChartClient` | `clients/size-chart.js` | Ported (dialog `#dh-size-dialog`, Inches/Centimeters toggle, backdrop/Escape/close, focus return). OPEN: chart images — see below |
+| `shockwaveClient` | `clients/badges.js` | Ported (badges, glow, centered titles, titleMax scaling, glowDuration allowlist) |
+| `DRAMAHUSKY_LOGO` (base64, line 5958) | `storefront/src/assets.js` (`LOGO_URL` = versioned Beans PNG) | Replaced by versioned URL per ARCHITECTURE.md principle 2 |
+
+### Storage keys preserved
+localStorage: `ldd-favorites` (dead wishlist only — not read), `ldd-welcome-dismissed`,
+`ldd-perf-metrics`, `ldd-dark-preference`, `ldd-shop-v2-favorites`, `ldd-shop-v2-grid`;
+sessionStorage: `ldd-welcome-seen`. Legacy keys deleted on load:
+`ldd-shop-recent`, `ldd-shop-v2-recent`, `ldd-shop-v1-recent`.
+
+### Client fetches preserved
+`/products?sort=newest`, `/meta-feed.csv`, `POST /ldd-marketing/event`
+(favorite add/remove, share), Google Fonts preconnect + Source Code Pro.
+
+## Dead code removed (NOT ported) — Phase 0 evidence
+
+| Removal | Evidence (STATUS.md) | Location of note |
+|---|---|---|
+| `/ldd-wishlist` branch | Not in the passthrough allowlist, so `return fetch(r)` fires before the branch is ever evaluated | `routes.js` (`REMOVED_ROUTES`), `index.js` comment, this doc |
+| Admin `draw()` SEO + Analytics branches | Tabs array has no SEO/Analytics entries — unreachable | P1 admin scope; not in P0 shell |
+| 17 dead admin labels (ultra, glow, recent, shape, newestHome, newestDefault, circular, sizePills, squareSwatches, hideCartHeader, dark, beansCart, sticky, seo, title, description) | Keys absent from `defaults` | Not present in `admin.js` tab/field lists |
+| Orphaned flags `holographic`, `aurora` | No UI, no visible use (defaults keep the keys for compat; `cleanShopping` still forces them off in `inject.js`) | `config-schema.js` (keys preserved), `inject.js` |
+| `ldd-history` write | Permanently disabled (`if(false&&...)`) | `beans.js` header comment |
+| Duplicate `isSizeFinder` (dark-mode vs neon `isSizeFinderLocal`) | Two definitions, lines 5694 / 5731 | Single `window.__dhIsSizeFinder` in `dark-mode.js`; `neon.js` reuses it |
+| `ultraInject(c)+''+''` double empty-string concat | Cosmetic | Not reproduced in `inject.js` |
+
+## Security notes
+
+- Admin page (`/ldd-control`) is unauthenticated in the original; only the
+  settings endpoints are Bearer-gated. The P0 shell preserves this exactly
+  and says so in a code comment in `storefront/src/admin.js`. **P1 must add
+  authenticated admin sessions — do not present the P0 shell as final.**
+- No secrets in the repo (verified by grep — see verification section in the
+  workstream report). `ADMIN_TOKEN` is referenced by binding name only.
+- `esc()` is used in `customPage` (as in the original) and config values
+  interpolated into injected CSS/HTML pass through `normalize()` +
+  `\u003c` escaping.
+
+## Assets
+
+- `assets/beans/beans.gif` (702,369 B) and `assets/beans/beans.png`
+  (42,598 B) were decoded from the originals' base64 payloads
+  (lines 11–5691) and verified byte-exact against the original decode
+  (GIF89a, looping). No base64 remains in Worker code.
+- `assets/beans/` in the GitHub repo root layout: the P0 mirror holds the
+  files at `repo/assets/beans/`; the live repo root copies (main `46601e13`)
+  are the same bytes.
+
+## Open items (P0, for follow-up — not silently closed)
+
+1. **Size-chart images:** the original embeds two ~1.1 MB `data:image/webp`
+   chart images in line 5976. The P0 port references versioned asset URLs
+   (`assets/size-chart/gildan-5000-in.webp` / `-cm.webp`) which do not
+   exist in the repo yet. Export them from the originals' embedded images
+   before any staging deploy with `shopSizeChart` on; until then the dialog
+   opens with alt text + a console warning (`clients/size-chart.js`).
+2. **Marketing key count:** 26 real keys vs "33" claimed in STATUS.md /
+   ARCHITECTURE.md (see above). If a 33-key marketing config exists live,
+   it must be supplied — do not invent keys.
+3. **`/ldd-marketing/*` serving route:** unverified live (ARCHITECTURE.md
+   open question). The storefront keeps injecting the script tag verbatim.
+4. **KV id / routes / bindings:** `storefront/wrangler.toml` carries a
+   placeholder KV id and documents routes as comments only. Real ids and
+   route config come from live config before any deploy.
+5. **Custom-page shell CSS:** condensed in P0 (see table). Verify visually
+   against the original in staging (P1 visual pass).
+6. **Cart client:** workstream C (`clients/cart.js`, `maybeReserveCartSlot`
+   in `enhance.js`, `// TODO(P0-C)` in `clients/index.js`).
+7. **Live verification:** no live browser / staging test was run in P0
+   (local `node --check` + esbuild bundle only). Staging harness is
+   workstream C's scope.

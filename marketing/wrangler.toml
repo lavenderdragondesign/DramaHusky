@@ -1,0 +1,41 @@
+# marketing/wrangler.toml
+# DramaHusky Studio — Marketing Worker (P0 scaffold).
+# Deploy ONLY after staging verification + Pete's explicit go.
+# No production deploy, route, secret or DB changes in this pass.
+
+name = "marketing"
+main = "dist/worker.js"
+compatibility_date = "2026-12-03"
+
+# Build the bundle before dev/deploy (see package.json).
+[build]
+command = "npm run build"
+
+[vars]
+# Safe mode bypass: '1' serves an empty client.js and 503s the
+# post-gate routes (/subscribe, /feed.xml, /discover). Default off.
+MARKETING_SAFE_MODE = "0"
+
+[[kv_namespaces]]
+binding = "MARKETING"
+# Live namespace id verified 2026-12-04 via Cloudflare API (LDD_MARKETING).
+id = "73fd8e6b6abf4f7cbed887f2bd927d53"
+
+[[d1_databases]]
+binding = "ANALYTICS"
+database_name = "ldd_analytics"
+# Live D1 id verified 2026-12-04 via Cloudflare API.
+# Migrations in ./migrations must be applied to the EXISTING database
+# (which holds engagement history) — never create a fresh DB over it.
+database_id = "f8a4960a-7576-4e1a-a4ca-8431d873b872"
+migrations_dir = "migrations"
+
+# Secrets — set ONLY via `wrangler secret put <NAME>` (Cloudflare secrets).
+# NEVER put real values in this file or in the repo.
+#   ADMIN_TOKEN         - Bearer token for /settings, /stats, diagnostics
+#   KLAVIYO_PRIVATE_KEY - Klaviyo private API key (server-side only)
+#   KLAVIYO_LIST_ID     - Klaviyo list id for signups
+# Optional (also a secret / var, default '2025-10-15'):
+#   KLAVIYO_REVISION    - Klaviyo API revision header
+
+# Cron: NONE in P0. Cron triggers arrive with P1.5 SEO audits only.
