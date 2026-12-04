@@ -2,8 +2,10 @@
 
 > P0 integration (2026-12-04, checkpoint `7bea8eca18` on `studio-v1.8-dev`):
 > client delivery is now an esbuild-bundled IIFE (see "Client bundle" below) —
-> `storefront/src/inject.js` was deleted; the storefront schema is 128 keys
-> (99 snapshot + 29 live-only); cart settings live in `shared/cart-schema.js`.
+> `storefront/src/inject.js` was deleted; the storefront schema was 128 keys
+> (99 snapshot + 29 live-only) at the P0 checkpoint — P1-C adds 20 `banner3d.*`
+> keys (schema now 148; see "Storefront config" below); cart settings live in
+> `shared/cart-schema.js`.
 > Details in STATUS.md ("⏸ PAUSE CHECKPOINT").
 
 Source of truth: `MUSE_REQUIREMENTS.md` + `MUSE_MASTER_PROMPT.md` + Phase 0 inventory
@@ -17,9 +19,9 @@ feature, route, setting, or integration.
 2. Modular source, shared schemas, centralized design tokens, typed config.
    No base64 assets inside Worker code (Beans GIF/PNG externalized to
    versioned asset URLs; `/__ldd/beans.gif|.png` routes preserved as aliases).
-3. Backward-compatible config: the 128 storefront keys (99 snapshot +
-   29 live-only, live values as defaults — see "Storefront config — 128
-   keys" below) and 26 marketing keys keep their exact names/defaults.
+3. Backward-compatible config: the 148 storefront keys (99 snapshot +
+   29 live-only + 20 banner3d, live values as defaults — see "Storefront config"
+   below) and 26 marketing keys keep their exact names/defaults.
    `normalize()` rules + migration one-shots (v51/v53/v649) are preserved,
    including the documented v53 quirk (flag it, do not silently change
    behavior).
@@ -35,7 +37,7 @@ feature, route, setting, or integration.
 ### `shared/` — imported by both Workers and the admin build
 | File | Owns |
 |---|---|
-| `shared/config-schema.js` | Storefront schema: **128 defaults** — the 99 keys from original line 3 **plus 29 live-only keys** found in the live KV config (see "Storefront config — 128 keys" below), with the live values as their defaults. `normalize()` validation/clamps, migration one-shots, config version. Marketing schema: **26 defaults** (not 33 — the original `base` literal has exactly 26 keys; see `docs/PARITY.md`). Single source of truth; `config/*.defaults.json` are generated snapshots. |
+| `shared/config-schema.js` | Storefront schema: **148 defaults** — the 99 keys from original line 3 **plus 29 live-only keys** found in the live KV config **plus 20 `banner3d.*` keys** (P1-C, `shared/banner-presets.js`), with the live values as their defaults. `normalize()` validation/clamps, migration one-shots, config version. Marketing schema: **26 defaults** (not 33 — the original `base` literal has exactly 26 keys; see `docs/PARITY.md`). Single source of truth; `config/*.defaults.json` are generated snapshots. |
 | `shared/tokens.js` | Design tokens: accent #9333ea, secondary #baff39, neonPrimary #C084FC, neonAccent #C6FF00, neonBody #E9D5FF, radii, shadows, spacing, typography scale, breakpoints, perf modes (speed/balanced/ultra). |
 | `shared/icons.js` | Lucide SVG map (from original `dashIcons`) + accurate social brand SVGs (Facebook, Pinterest, X, Instagram, WhatsApp, email, copy). |
 | `shared/security.js` | `esc()` HTML escaping, Bearer auth helper, origin checks, CSRF helpers, bounded JSON parse, size caps, `escapeLt` (`<` → `\u003c` for inlined JSON), `isBot`, `utcDay` (moved here in the P0 integration dedupe — `marketing/src/util.js` is now a thin re-export shim over this file). |
@@ -55,7 +57,7 @@ feature, route, setting, or integration.
 | `storefront/src/client-entry.js` | Browser entry point for the client bundle (replaces `ultraInject` + the deleted `inject.js` — see "Client bundle" below). Imports all 16 clients + cart from `clients/index.js`, boots from `window.__DH_CONFIG` in the original ultraInject order/gating, per-client try/catch isolation. Cart runs first. |
 | `storefront/scripts/build-client-bundle.mjs` | Build script (`npm run build:client`, also run by `npm run build`): esbuild-bundles `client-entry.js` → `dist/client-bundle.js` (minified IIFE) and generates the committed `src/client-bundle-text.js`, escaping `</script` at build time. |
 | `storefront/src/client-bundle-text.js` | GENERATED (do not hand-edit) — the inlined bundle text `enhance.js` embeds in enhanced pages. Committed so `wrangler deploy` works from a clean checkout without a build step. |
-| `storefront/src/clients/*.js` | One idempotent client module each (init guard + cleanup): `beans.js`, `banner.js` (banner + countdown), `dark-mode.js`, `neon.js`, `sticky.js`, `recommendations.js`, `search.js`, `favorites.js`, `share.js`, `grid.js`, `badges.js`, `size-chart.js`, `welcome.js`, `perf.js`, `back-top.js`, `cart.js` (View Cart — see below), `index.js` (registry; `cart` registered first, `CLIENT_ORDER` matches the original ultraInject order). |
+| `storefront/src/clients/*.js` | One idempotent client module each (init guard + cleanup): `beans.js`, `banner.js` (banner + countdown — P1-C: layered 2.5D/3D banner, presets in `shared/banner-presets.js`, see `docs/banner-2.5d.md`), `dark-mode.js`, `neon.js`, `sticky.js`, `recommendations.js`, `search.js`, `favorites.js`, `share.js`, `grid.js`, `badges.js`, `size-chart.js`, `welcome.js`, `perf.js`, `back-top.js`, `cart.js` (View Cart — see below), `index.js` (registry; `cart` registered first, `CLIENT_ORDER` matches the original ultraInject order). |
 | `storefront/wrangler.toml` | name `dramahusky-newest-sort2` (live worker name), compatibility_date, KV SETTINGS (live id `ba63b93a…`), `LDD_SAFE_MODE` var, routes documented (not changed). |
 | `storefront/package.json` | esbuild bundle → `dist/worker.js`; `wrangler dev` script. |
 
@@ -145,7 +147,7 @@ runtime for 5 clients. The serializer was therefore replaced, not ported:
   microtask loop in a ported client, unproven whether real-browser or
   jsdom-only. See STATUS.md ("⏸ PAUSE CHECKPOINT", item 1).
 
-## Storefront config — 128 keys (99 snapshot + 29 live-only)
+## Storefront config — 148 keys (99 snapshot + 29 live-only + 20 banner3d)
 
 The original's `defaults` literal has 99 keys, but the live KV config
 (verified 2026-12-04, `scratch/cf-live-config.json`) has **128 keys** — all
@@ -164,7 +166,16 @@ with the live values as their effective defaults. The 29 live-only keys:
 
 Verified against the live config snapshot: `normalize()` on the live KV
 config drops **0** keys and changes **0** values. `config/storefront.defaults.json`
-is regenerated with all 128 keys.
+is regenerated with all 148 keys (128 live + 20 banner3d).
+
+**P1-C (2026-12-04):** the extra 20 keys are the `banner3d.*` Campaign Studio
+controls for the immersive 2.5D/3D banner (`shared/banner-presets.js`:
+`BANNER3D_DEFAULTS`, `CAMPAIGN_PRESETS`, `resolveBanner3d()`; client
+`storefront/src/clients/banner.js`). Defaults: preset `merry-bright`, depth 40,
+perspective 900, parallax on, emergence `climb`, intensity 60. Re-verified
+2026-12-04: `normalize()` on the live KV config still drops **0** keys and
+changes **0** values with the 148-key schema. Full spec: `docs/banner-2.5d.md`;
+art specs (built vs spec-only): `docs/banner-art-specs.md`.
 
 ## View Cart fix — design contract (v1.5, P0)
 
@@ -228,7 +239,7 @@ blocked on them.
   "Live Cloudflare verification".** Live storefront worker name is
   `dramahusky-newest-sort2` (not `ldd`); live marketing worker has NO
   Klaviyo bindings; live storefront config has 29 keys beyond the snapshot
-  defaults (now in the rebuild schema — see "Storefront config — 128 keys"
+  defaults (now in the rebuild schema — see "Storefront config"
   above); D1 `engagement` schema matches; 126 events over 2026-12-03→04.
 
 ## Staging

@@ -21,8 +21,76 @@
 import { clientRegistry } from './clients/index.js';
 import { storefrontDefaults } from '../../shared/config-schema.js';
 
+// ---------------------------------------------------------------------------
+// PREVIEW MODE (Live Design Studio, v1.3) — network guard.
+// ---------------------------------------------------------------------------
+// When window.__DH_PREVIEW is true (set by the preview bridge, which runs
+// before this bundle in /ldd-preview/* pages), NO network call may leave
+// the preview that could write analytics, subscribe anyone, or mutate a
+// real cart:
+//   * fetch / navigator.sendBeacon to any /ldd-marketing/* URL (event,
+//     subscribe, counts) is swallowed and answered with a fake success,
+//     so the favorites/share clients' promise chains resolve without ever
+//     reaching the marketing worker.
+//   * The bridge (preview-bridge.js) additionally blocks checkout/cart/
+//     account navigation and intercepts Add-to-Cart clicks, and isolates
+//     localStorage/sessionStorage (ldd-*, lddm-*, store_cart) to memory.
+// Blocked attempts are recorded on window.__dhPreview.blocked (the bridge
+// owns that array when present) so tests and the admin pane can assert
+// that nothing escaped. This guard is defense-in-depth: the preview
+// render also omits the real marketing client entirely (enhance.js
+// injects a no-op stub instead).
+const MARKETING_URL_RE = /^\/ldd-marketing\//;
+
+function installPreviewGuard() {
+  if (window.__dhPreviewGuardInstalled) return;
+  window.__dhPreviewGuardInstalled = true;
+  const log = (kind, url) => {
+    try {
+      const arr = (window.__dhPreview && window.__dhPreview.blocked) || (window.__dhPreviewBlocked = []);
+      arr.push({ kind, url: String(url), at: Date.now() });
+    } catch { /* logging must never break the page */ }
+  };
+  const isBlocked = (url) => {
+    try {
+      return MARKETING_URL_RE.test(new URL(String(url), window.location.origin).pathname);
+    } catch { return false; }
+  };
+  const origFetch = window.fetch.bind(window);
+  // Fake a successful empty JSON response for swallowed calls. Built
+  // defensively: some environments (jsdom) do not expose the Response
+  // constructor on the window, and the callers only ever check r.ok.
+  const fakeOk = () => {
+    try {
+      if (typeof window.Response === 'function') {
+        return new window.Response(JSON.stringify({}), { status: 200, headers: { 'content-type': 'application/json' } });
+      }
+    } catch { /* fall through to the plain-object stand-in */ }
+    return { ok: true, status: 200, json: async () => ({}), text: async () => '{}' };
+  };
+  window.fetch = function (input, init) {
+    const url = typeof input === 'string' ? input : input && input.url ? input.url : '';
+    if (isBlocked(url)) {
+      log('fetch', url);
+      return Promise.resolve(fakeOk());
+    }
+    return origFetch(input, init);
+  };
+  try {
+    const origBeacon = navigator.sendBeacon && navigator.sendBeacon.bind(navigator);
+    if (origBeacon) {
+      navigator.sendBeacon = function (url, data) {
+        if (isBlocked(url)) { log('sendBeacon', url); return true; }
+        return origBeacon(url, data);
+      };
+    }
+  } catch { /* sendBeacon may be read-only in some environments */ }
+}
+
 function boot() {
   const c = window.__DH_CONFIG || {};
+  // Preview mode: install the network guard BEFORE any client runs.
+  if (window.__DH_PREVIEW === true) installPreviewGuard();
   // cleanShopping override (original ultraInject line 5827): forces these
   // off before any client reads them.
   if (c.cleanShopping) {

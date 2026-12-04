@@ -2,8 +2,9 @@
 
 > P0 integration (2026-12-04, checkpoint `7bea8eca18`): the client bundle
 > replaces `.toString()` serialization — `storefront/src/inject.js` was
-> deleted (see "Clients" below); the storefront schema is 128 keys (99
-> snapshot + 29 live-only); cart settings are unified in
+> deleted (see "Clients" below); the storefront schema was 128 keys (99
+> snapshot + 29 live-only) at P0 — P1-C adds 20 `banner3d.*` keys (now 148);
+> cart settings are unified in
 > `shared/cart-schema.js`; the cart client is built and registered. The
 > `/ldd-marketing/*` serving route is resolved (zone route → `marketing`
 > worker). Details in STATUS.md ("⏸ PAUSE CHECKPOINT").
@@ -36,7 +37,7 @@ minified JS, so a byte-identical port was neither possible nor the goal.
 | Transformed responses: `cache-control: private, no-store`, etag/last-modified stripped | `enhance.js` (`enhanceResponse`) | Ported |
 | Safe mode `LDD_SAFE_MODE==='1'` bypasses enhancement | `index.js`, `config.js` (`isSafeMode`) | Ported |
 
-## Settings — storefront (128 keys: 99 snapshot + 29 live-only)
+## Settings — storefront (148 keys: 99 snapshot + 29 live-only + 20 banner3d)
 
 The original line-3 `defaults` literal has 99 keys, but the live KV config
 (verified 2026-12-04, `scratch/cf-live-config.json`) has **128 keys** — all
@@ -51,7 +52,7 @@ The original line-3 `defaults` literal has 99 keys, but the live KV config
 EXACT names/defaults from original line 3; the 29 live-only keys carry the
 live values as their effective defaults in `shared/config-schema.js`
 (`storefrontDefaults`), generated snapshot `config/storefront.defaults.json`
-(128 keys, verified by `config/generate-defaults.js`). Verified against the
+(148 keys, verified by `config/generate-defaults.js`). Verified against the
 live config snapshot: `normalize()` drops **0** keys and changes **0**
 values — a snapshot-only schema would have dropped live Christmas/campaign
 theme settings.
@@ -65,6 +66,13 @@ truncation to 100 chars, shockwaveGlowDuration allowlist
 0|1|3|5|10|always, starter-page fill for empty faq/shipping/blog, and the
 migration one-shots v51 (imageShape→circle), v53 (welcomeDelay→0.25),
 v649 (old purple button colors rewritten).
+
+**P1-C (2026-12-04):** +20 `banner3d.*` keys (`shared/banner-presets.js` —
+`BANNER3D_DEFAULTS`, validated by `normalizeBanner3d()` from `normalize()`).
+Defaults: `banner3dEnabled` true, preset `merry-bright`, depth 40, perspective
+900, parallax on, emergence `climb`, intensity 60. `normalize()` on the live
+KV config still drops **0** keys and changes **0** values (unit test
+`tests/unit/banner-presets.mjs` 5/5).
 
 ### v53 welcomeDelay quirk (flagged, preserved)
 `normalize()` resets a saved `welcomeDelay` to 0.25 whenever the saved
@@ -99,7 +107,7 @@ rewrites, counterSize 10–22, hex checks, path validation, products[] filter
 | `purchaseAccessClient` (View Cart) | `storefront/src/clients/cart.js` (registered first in `clients/index.js`; slot reserved server-side by `enhance.js`) | Ported + fixed (workstream C, P0 integration). Cart settings unified in `shared/cart-schema.js` (`cartDefaults`/`normalizeCart`, `normalizeCartConfig()` adapter in `cart.js`); acceptance re-run **17 PASS / 0 FAIL / 5 NOT TESTED** (real-browser cells C16–C20 still NOT TESTED — see `docs/cart-acceptance.md`) |
 | `ultraInject` | **Replaced, not ported** — see "Client delivery" below | The original serialized each client via `.toString()`; that is BROKEN in the modular build (see below). Delivery is now an esbuild-bundled IIFE: `storefront/src/client-entry.js` imports all 16 clients + cart, boots from `window.__DH_CONFIG` in the original ultraInject order/gating (cart first), per-client try/catch isolation; `storefront/scripts/build-client-bundle.mjs` generates the committed `src/client-bundle-text.js` (`</script` escaped at build time), inlined by `enhance.js`. `storefront/src/inject.js` (the planned serializer) was **deleted 2026-12-04** — do not re-add it |
 | `client` (main) — dock/Beans | `clients/beans.js` | Ported (shadow host `#ldd-v2`, GIF↔PNG wake, idle/bubble timers, extra nav, footer credit "Customizations made with ♥ by Andrea", image shape/glow, Source Code Pro, legacy-key deletion) |
-| `client` — banner + countdown | `clients/banner.js` | Ported (bannerHeight/color/link/extra/rotation, DAYS/HRS/MIN/SEC, campaign fields, expiry hides countdown) |
+| `client` — banner + countdown | `clients/banner.js` | Ported (bannerHeight/color/link/extra/rotation, DAYS/HRS/MIN/SEC, campaign fields, expiry hides countdown) + P1-C 2.5D/3D edition: 6 independent layers, official Beans GIF/PNG, emergence + parallax + hover/tap reactions + speech bubble, reduced-motion/static fallback, flat fallback when `banner3dEnabled=false`; presets in `shared/banner-presets.js` (Merry & Bright first). All copy live HTML, zero `<text>` in SVGs — see `docs/banner-2.5d.md`, verified `scratch/verify-banner-3d.mjs` 46/46 |
 | `client` — welcome popup | `clients/welcome.js` | Ported (`ldd-welcome-dismissed`, sessionStorage `ldd-welcome-seen`, focus return) |
 | `client` — back-to-top | `clients/back-top.js` | Ported (500 px threshold) |
 | `client` — shop tools: search | `clients/search.js` | Ported (fuzzy search over `/meta-feed.csv` + 11 collections, native-search interception) |

@@ -1,0 +1,156 @@
+/* admin/live-preview/live-preview.css — Live Design Studio preview pane.
+   Dark admin chrome (matches the DramaHusky Studio shell); the preview
+   frame itself is a neutral surface so the storefront render reads true.
+   The pane is a flex child of the admin shell: the resize handle on its
+   left edge adjusts its width, the toolbar wraps on narrow screens, and
+   .dh-lp-fullscreen pins it over the whole viewport. */
+
+.dh-live-preview {
+  display: flex;
+  flex-direction: column;
+  min-width: 320px;
+  flex: 1 1 auto;
+  background: #171622;
+  color: #eee;
+  border: 1px solid #302b40;
+  border-radius: 16px;
+  overflow: hidden;
+}
+
+.dh-live-preview.dh-lp-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  border-radius: 0;
+  border: 0;
+}
+
+.dh-lp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: #1d1b29;
+  border-bottom: 1px solid #302b40;
+}
+
+.dh-lp-toolbar select {
+  background: #30263f;
+  color: #e5d2ff;
+  border: 1px solid #4a3a63;
+  border-radius: 8px;
+  padding: 7px 8px;
+  font: 600 13px system-ui, sans-serif;
+  max-width: 190px;
+}
+
+.dh-lp-btn {
+  cursor: pointer;
+  border: 1px solid #4a3a63;
+  border-radius: 8px;
+  padding: 7px 10px;
+  background: #30263f;
+  color: #e5d2ff;
+  font: 600 13px system-ui, sans-serif;
+  white-space: nowrap;
+}
+
+.dh-lp-btn:hover { background: #3d2f52; }
+.dh-lp-btn[aria-pressed="true"] { background: #7029a4; color: #fff; border-color: #a855f7; }
+.dh-lp-btn:disabled { opacity: .45; cursor: default; }
+
+.dh-lp-viewport-group { display: inline-flex; gap: 4px; }
+
+.dh-lp-publish {
+  background: #a3e635;
+  color: #152009;
+  border-color: #a3e635;
+  margin-left: auto;
+}
+
+.dh-lp-publish:hover { background: #bef264; }
+.dh-lp-publish:disabled { background: #3a3a3a; color: #999; border-color: #3a3a3a; }
+
+.dh-lp-dirty { font: 600 12px system-ui, sans-serif; color: #9a8fb0; }
+.dh-lp-dirty-on { color: #f4d38a; }
+
+.dh-lp-compare {
+  border-bottom: 1px solid #302b40;
+  background: #14131d;
+  max-height: 240px;
+  overflow: auto;
+  padding: 12px;
+}
+
+.dh-lp-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 13px system-ui, sans-serif;
+}
+
+.dh-lp-compare-table th,
+.dh-lp-compare-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid #2a2536;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.dh-lp-compare-table th { color: #c084fc; }
+.dh-lp-compare-table td.dh-lp-diff { color: #f4d38a; font-weight: 700; }
+.dh-lp-compare-empty { color: #9a8fb0; margin: 4px 0; }
+
+.dh-lp-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 420px;
+  background: #0f0e16;
+}
+
+.dh-lp-resize-handle {
+  flex: 0 0 8px;
+  cursor: ew-resize;
+  background: #1d1b29;
+  border-right: 1px solid #302b40;
+  touch-action: none;
+}
+
+.dh-lp-resize-handle:hover,
+.dh-lp-resize-handle:focus-visible { background: #7029a4; outline: none; }
+
+.dh-lp-frame {
+  flex: 1 1 auto;
+  margin: 0 auto;
+  display: flex;
+  min-width: 0;
+  transition: width .2s ease;
+}
+
+.dh-live-preview[data-viewport="tablet"] .dh-lp-frame,
+.dh-live-preview[data-viewport="mobile"] .dh-lp-frame {
+  border-left: 1px solid #302b40;
+  border-right: 1px solid #302b40;
+  box-shadow: 0 0 0 8px #1d1b29, 0 12px 40px rgba(0, 0, 0, .5);
+}
+
+.dh-lp-iframe {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 420px;
+  border: 0;
+  background: #fff;
+}
+
+.dh-lp-status {
+  padding: 8px 12px;
+  font: 13px system-ui, sans-serif;
+  color: #9a8fb0;
+  border-top: 1px solid #302b40;
+  min-height: 34px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-lp-frame { transition: none; }
+}

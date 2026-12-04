@@ -24,9 +24,25 @@
 // original does and does NOT assume a serving route.
 
 import { CLIENT_BUNDLE_TEXT } from './client-bundle-text.js';
+import { PREVIEW_BRIDGE_TEXT } from './preview-bridge-text.js';
 import { serializeForHtml } from '../../shared/security.js';
 
 const MARKETING_CLIENT_TAG = '<script defer src="/ldd-marketing/client.js"></script>';
+
+// Preview isolation stub (replaces the real marketing client in preview
+// mode — see storefront/src/preview.js). The real client posts analytics
+// events, shows exit/email popups and can trigger /subscribe; none of that
+// may happen in a preview. The stub keeps the same window API the
+// storefront clients expect (window.__dhMarketing / window.__lddTrack) so
+// favorites/share code paths run against no-ops instead of erroring, and
+// getCounts resolves to an empty object (no counts fetch at all).
+export const PREVIEW_MARKETING_STUB =
+  '<script>window.__dhMarketing={version:"1.8.0-preview",track:function(){},getCounts:function(){return Promise.resolve({})},flush:function(){},get lastCounts(){return{}}};window.__lddTrack=function(){};</script>';
+
+// Preview bridge marker: the bridge sets window.__DH_PREVIEW, isolates
+// storage, blocks real cart/checkout actions and handles the admin
+// postMessage protocol. It MUST run before the client bundle.
+const PREVIEW_BRIDGE_TAG = `<script>${PREVIEW_BRIDGE_TEXT}</script>`;
 
 // Neon button + gallery scrollbar styles injected by the original line 2
 // handler when neonButtons is on. Kept as the same style blocks (config
@@ -69,26 +85,48 @@ export function cartSlotHandler(config) {
   };
 }
 
-export function enhanceResponse(response, config) {
+export function enhanceResponse(response, config, opts = {}) {
   const c = config;
+  const preview = opts.preview === true;
   // Config + bundle, inlined at the end of <body> (original order:
   // marketing client.js first, then the client bundle, then neon styles).
   // serializeForHtml escapes `<` as \u003c so the config JSON cannot
   // terminate its own <script> tag.
-  const bodyAppend =
-    MARKETING_CLIENT_TAG +
-    `<script>window.__DH_CONFIG=${serializeForHtml(c)};</script>` +
-    `<script>${CLIENT_BUNDLE_TEXT}</script>` +
-    neonButtonStyles(c);
+  // PREVIEW: the real marketing client is replaced by a no-op stub, the
+  // preview bridge runs before the bundle (it sets window.__DH_PREVIEW
+  // and isolates storage), and the client bundle boots in preview mode.
+  const bodyAppend = preview
+    ? PREVIEW_MARKETING_STUB +
+      `<script>window.__DH_CONFIG=${serializeForHtml(c)};</script>` +
+      PREVIEW_BRIDGE_TAG +
+      `<script>${CLIENT_BUNDLE_TEXT}</script>` +
+      neonButtonStyles(c)
+    : MARKETING_CLIENT_TAG +
+      `<script>window.__DH_CONFIG=${serializeForHtml(c)};</script>` +
+      `<script>${CLIENT_BUNDLE_TEXT}</script>` +
+      neonButtonStyles(c);
   const headers = new Headers(response.headers);
   headers.set('cache-control', 'private, no-store');
   headers.delete('etag');
   headers.delete('last-modified');
+  if (preview) {
+    // No public caching/indexing of preview renders (see preview.js).
+    headers.set('x-robots-tag', 'noindex, nofollow');
+    headers.set('content-security-policy', "frame-ancestors 'self'");
+  }
   const rewriter = new HTMLRewriter().on('body', {
     element(el) {
       el.append(bodyAppend, { html: true });
     },
   });
+  if (preview) {
+    // Belt-and-braces noindex for any crawler that reads meta, not headers.
+    rewriter.on('head', {
+      element(el) {
+        el.prepend('<meta name="robots" content="noindex,nofollow">', { html: true });
+      },
+    });
+  }
   const slotHandler = cartSlotHandler(c);
   if (slotHandler) rewriter.on('div.ml-auto', slotHandler);
   return rewriter.transform(new Response(response.body, { status: response.status, headers }));

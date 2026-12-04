@@ -5,6 +5,8 @@
 //   2b. /assets/size-chart/* (GET/HEAD, 302 to versioned GitHub-raw URL;
 //       same pattern as Beans, allowlisted filenames only)
 //   3. /ldd-control + /ldd-control/settings (admin shell + settings API)
+//   3b. /ldd-preview/* (Live Design Studio private preview — draft config,
+//       cookie-authenticated, noindex/no-store; see src/preview.js)
 //   4. Policy pages (light-mode style injection)
 //   5. Custom pages (/faq, /shipping, /blog; /ldd-* -> canonical 302s)
 //   6. Passthrough gate (safe mode, non-GET, non-allowlisted, protected,
@@ -22,6 +24,7 @@ import {
 import { loadConfig, isSafeMode } from './config.js';
 import { beansAliasResponse, sizeChartAliasResponse } from './assets.js';
 import { handleAdmin, handleSettings } from './admin.js';
+import { handlePreview, PREVIEW_PREFIX } from './preview.js';
 import { customPage } from './pages.js';
 import { enhanceResponse, enhancePolicyPage } from './enhance.js';
 
@@ -53,6 +56,13 @@ export default {
     // 3. Admin.
     if (pathname === '/ldd-control' || pathname === '/ldd-control/') return handleAdmin(request, env);
     if (pathname === '/ldd-control/settings') return handleSettings(request, env);
+
+    // 3b. Live Design Studio preview (private, cookie-authenticated).
+    // Placed before the passthrough gate: /ldd-preview/* is not an
+    // enhancement path and must never fall through to the origin.
+    if (pathname === PREVIEW_PREFIX || pathname.startsWith(PREVIEW_PREFIX + '/')) {
+      return handlePreview(request, env);
+    }
 
     // 4. Policy pages (safe mode still skips even this light injection).
     if (isSafeMode(env) !== true && request.method === 'GET' && isPolicyPage(pathname)) {

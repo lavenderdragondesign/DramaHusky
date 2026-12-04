@@ -1,0 +1,292 @@
+{
+  "inputs": {
+    "src/clients/beans.js": {
+      "bytes": 9071,
+      "imports": [],
+      "format": "esm"
+    },
+    "../shared/banner-presets.js": {
+      "bytes": 10659,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/banner.js": {
+      "bytes": 31353,
+      "imports": [
+        {
+          "path": "../shared/banner-presets.js",
+          "kind": "import-statement",
+          "original": "../../../shared/banner-presets.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "src/clients/dark-mode.js": {
+      "bytes": 4775,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/neon.js": {
+      "bytes": 2678,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/sticky.js": {
+      "bytes": 3357,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/recommendations.js": {
+      "bytes": 1193,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/search.js": {
+      "bytes": 6163,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/favorites.js": {
+      "bytes": 3748,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/share.js": {
+      "bytes": 5133,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/grid.js": {
+      "bytes": 3274,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/badges.js": {
+      "bytes": 5778,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/size-chart.js": {
+      "bytes": 5078,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/welcome.js": {
+      "bytes": 2954,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/perf.js": {
+      "bytes": 3733,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/back-top.js": {
+      "bytes": 1410,
+      "imports": [],
+      "format": "esm"
+    },
+    "../shared/cart-schema.js": {
+      "bytes": 3307,
+      "imports": [],
+      "format": "esm"
+    },
+    "src/clients/cart.js": {
+      "bytes": 25743,
+      "imports": [
+        {
+          "path": "../shared/cart-schema.js",
+          "kind": "import-statement",
+          "original": "../../../shared/cart-schema.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "src/clients/index.js": {
+      "bytes": 2037,
+      "imports": [
+        {
+          "path": "src/clients/beans.js",
+          "kind": "import-statement",
+          "original": "./beans.js"
+        },
+        {
+          "path": "src/clients/banner.js",
+          "kind": "import-statement",
+          "original": "./banner.js"
+        },
+        {
+          "path": "src/clients/dark-mode.js",
+          "kind": "import-statement",
+          "original": "./dark-mode.js"
+        },
+        {
+          "path": "src/clients/neon.js",
+          "kind": "import-statement",
+          "original": "./neon.js"
+        },
+        {
+          "path": "src/clients/sticky.js",
+          "kind": "import-statement",
+          "original": "./sticky.js"
+        },
+        {
+          "path": "src/clients/recommendations.js",
+          "kind": "import-statement",
+          "original": "./recommendations.js"
+        },
+        {
+          "path": "src/clients/search.js",
+          "kind": "import-statement",
+          "original": "./search.js"
+        },
+        {
+          "path": "src/clients/favorites.js",
+          "kind": "import-statement",
+          "original": "./favorites.js"
+        },
+        {
+          "path": "src/clients/share.js",
+          "kind": "import-statement",
+          "original": "./share.js"
+        },
+        {
+          "path": "src/clients/grid.js",
+          "kind": "import-statement",
+          "original": "./grid.js"
+        },
+        {
+          "path": "src/clients/badges.js",
+          "kind": "import-statement",
+          "original": "./badges.js"
+        },
+        {
+          "path": "src/clients/size-chart.js",
+          "kind": "import-statement",
+          "original": "./size-chart.js"
+        },
+        {
+          "path": "src/clients/welcome.js",
+          "kind": "import-statement",
+          "original": "./welcome.js"
+        },
+        {
+          "path": "src/clients/perf.js",
+          "kind": "import-statement",
+          "original": "./perf.js"
+        },
+        {
+          "path": "src/clients/back-top.js",
+          "kind": "import-statement",
+          "original": "./back-top.js"
+        },
+        {
+          "path": "src/clients/cart.js",
+          "kind": "import-statement",
+          "original": "./cart.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "../shared/config-schema.js": {
+      "bytes": 14700,
+      "imports": [
+        {
+          "path": "../shared/banner-presets.js",
+          "kind": "import-statement",
+          "original": "./banner-presets.js"
+        }
+      ],
+      "format": "esm"
+    },
+    "src/client-entry.js": {
+      "bytes": 6833,
+      "imports": [
+        {
+          "path": "src/clients/index.js",
+          "kind": "import-statement",
+          "original": "./clients/index.js"
+        },
+        {
+          "path": "../shared/config-schema.js",
+          "kind": "import-statement",
+          "original": "../../shared/config-schema.js"
+        }
+      ],
+      "format": "esm"
+    }
+  },
+  "outputs": {
+    "../../../../../../tmp/cb.js": {
+      "imports": [],
+      "exports": [],
+      "entryPoint": "src/client-entry.js",
+      "inputs": {
+        "src/clients/beans.js": {
+          "bytesInOutput": 5478
+        },
+        "../shared/banner-presets.js": {
+          "bytesInOutput": 4590
+        },
+        "src/clients/banner.js": {
+          "bytesInOutput": 22246
+        },
+        "src/clients/dark-mode.js": {
+          "bytesInOutput": 2049
+        },
+        "src/clients/neon.js": {
+          "bytesInOutput": 1535
+        },
+        "src/clients/sticky.js": {
+          "bytesInOutput": 1786
+        },
+        "src/clients/recommendations.js": {
+          "bytesInOutput": 585
+        },
+        "src/clients/search.js": {
+          "bytesInOutput": 3502
+        },
+        "src/clients/favorites.js": {
+          "bytesInOutput": 2099
+        },
+        "src/clients/share.js": {
+          "bytesInOutput": 3108
+        },
+        "src/clients/grid.js": {
+          "bytesInOutput": 1860
+        },
+        "src/clients/badges.js": {
+          "bytesInOutput": 3243
+        },
+        "src/clients/size-chart.js": {
+          "bytesInOutput": 2616
+        },
+        "src/clients/welcome.js": {
+          "bytesInOutput": 1877
+        },
+        "src/clients/perf.js": {
+          "bytesInOutput": 1620
+        },
+        "src/clients/back-top.js": {
+          "bytesInOutput": 844
+        },
+        "../shared/cart-schema.js": {
+          "bytesInOutput": 1821
+        },
+        "src/clients/cart.js": {
+          "bytesInOutput": 11661
+        },
+        "src/clients/index.js": {
+          "bytesInOutput": 176
+        },
+        "../shared/config-schema.js": {
+          "bytesInOutput": 3457
+        },
+        "src/client-entry.js": {
+          "bytesInOutput": 2118
+        }
+      },
+      "bytes": 78283
+    }
+  }
+}
