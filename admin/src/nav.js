@@ -31,24 +31,20 @@ export const SECTIONS = {
     related: [{ label: 'Appearance settings', section: 'appearance' }, { label: 'Typography settings', section: 'typography' }],
   },
   appearance: {
-    id: 'appearance', label: 'Appearance', icon: 'appearance', kind: 'settings', settingsSection: 'appearance', studio: 'appearance',
-    desc: 'Colors, button style, image shapes, and the site theme. Changes are drafts until you save.',
-    coming: 'P1-B — Appearance Studio adds the visual editor: shape selectors, surface presets, gradients, and a live preview of every component.',
+    id: 'appearance', label: 'Appearance', icon: 'appearance', kind: 'appearance', settingsSection: 'appearance', studio: 'appearance',
+    desc: 'Visual Appearance Studio: shapes, surfaces, colors, gradients and per-component overrides, with live previews. Changes are drafts until you save.',
   },
   typography: {
-    id: 'typography', label: 'Typography', icon: 'type', kind: 'settings', settingsSection: 'typography', studio: 'typography',
-    desc: 'Text sizes for headings, titles, body copy, links, and the campaign headline.',
-    coming: 'P1-B — Typography Studio adds the full Google Fonts catalog (search, compare, favorites), section and component overrides, and a live preview.',
+    id: 'typography', label: 'Typography', icon: 'type', kind: 'typography', settingsSection: 'typography', studio: 'typography',
+    desc: 'The full Google Fonts catalog: global font, section and element overrides, presets, and a live preview. Changes are drafts until you save.',
   },
   animations: {
-    id: 'animations', label: 'Animations', icon: 'sparkles', kind: 'settings', settingsSection: 'animations', studio: 'animations',
-    desc: 'Entrance and glow effects that exist today. Every effect respects reduced-motion settings in the browser.',
-    coming: 'P1-B — Animation Studio adds graphical controls for effect, direction, duration, easing, intensity and stagger, with previews.',
+    id: 'animations', label: 'Animations', icon: 'sparkles', kind: 'animation', settingsSection: 'animations', studio: 'animations',
+    desc: 'Animation Studio: entrance and hover effects per surface, with previews. Every effect respects reduced-motion settings in the browser.',
   },
   campaigns: {
-    id: 'campaigns', label: 'Campaigns', icon: 'megaphone', kind: 'settings', settingsSection: 'campaigns', studio: 'campaigns',
-    desc: 'The announcement banner, sale countdown, campaign copy, and Shockwave sale badges. Saving a countdown with a past deadline is refused.',
-    coming: 'P1-B — Campaign Studio adds the visual banner editor, seasonal presets, and the immersive 2.5D/3D Beans banner.',
+    id: 'campaigns', label: 'Campaigns', icon: 'megaphone', kind: 'campaigns', settingsSection: 'campaigns', studio: 'campaigns',
+    desc: 'Campaign Studio: the visual banner editor, seasonal presets, and the immersive 2.5D/3D Beans banner. Saving a countdown with a past deadline is refused.',
   },
   beans: {
     id: 'beans', label: 'Beans', icon: 'beans', kind: 'settings', settingsSection: 'beans', studio: 'beans',

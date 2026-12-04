@@ -108,6 +108,12 @@ function boot() {
     }
   };
 
+  // 0. Animation FIRST (Animation Studio, v1.8): injects the animation
+  // CSS and adds .dh-anim-on before the other clients render their
+  // elements. Its init is gated internally — a failure leaves elements
+  // visible (no .dh-anim-on) and never blocks the rest of the boot.
+  run('animation', () => R.animation(c));
+
   // 1. Cart first (View Cart fix, v1.5). initCartSlot is idempotent and
   // handles cart.enabled=false itself (kill switch — no button, native
   // control untouched).
@@ -161,6 +167,14 @@ function boot() {
 
   // 8. size chart (shopSizeChart)
   if (c.shopSizeChart) run('sizeChart', () => R.sizeChart());
+
+  // 9. Typography + Appearance LAST: their <style> tags land after every
+  // other client's styles, so Studio values win equal-specificity ties
+  // (typography vs the banner's own <style> — the merge instruction's
+  // "typography wins because it sets the same properties last"). Both
+  // clients self-gate: with untouched defaults they inject nothing.
+  run('typography', () => R.typography(c));
+  run('appearance', () => R.appearance(c));
 }
 
 // The bundle is inlined at the end of <body>, so the DOM is parsed and

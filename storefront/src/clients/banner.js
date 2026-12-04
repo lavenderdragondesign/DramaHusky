@@ -14,6 +14,7 @@
 // control schema live in shared/banner-presets.js.
 
 import { resolveBanner3d } from '../../../shared/banner-presets.js';
+import { getCampaign, CAMPAIGN_DEFAULTS, TILE_SHAPES } from '../../../admin/src/sections/campaign-schema.js';
 
 const LABELS = ['DAYS', 'HRS', 'MIN', 'SEC'];
 
@@ -100,14 +101,59 @@ const FOREGROUND = {
 // --- Styles ----------------------------------------------------------------
 // One <style> per banner instance, classes prefixed dh-b-. Theme colours come
 // from CSS vars set inline on the banner element (live config / preset).
-function bannerStyles(model, c) {
+// `camp` is the normalized campaign.* object, or null when the Campaign
+// Studio has not changed anything (see the gate in bannerClient): with
+// camp === null every line below renders exactly as before the merge.
+function bannerStyles(model, c, camp) {
   const fs = model.fontSize;
-  const tileR = Math.max(0, Math.min(24, c.banner3dTileRadius ?? 12));
+  const tileR = camp
+    ? (TILE_SHAPES[camp.tile.shape]?.radius ?? 12)
+    : Math.max(0, Math.min(24, c.banner3dTileRadius ?? 12));
+  // Discount tile (campaign.* when active, legacy otherwise). The shadow
+  // formula mirrors the Studio mini preview (campaign.js tileStyle).
+  const tileShadow = camp
+    ? `inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 ${Math.round(camp.tile.depth / 10)}px ${Math.round(camp.tile.depth / 3)}px rgba(0,0,0,${(0.15 + camp.tile.depth / 200).toFixed(2)})`
+    : 'inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.35)';
+  const tileStrong = camp
+    ? `font-size:${camp.tile.fontSize}px;font-weight:${camp.tile.fontWeight}`
+    : 'font-size:clamp(26px,3vw,38px);font-weight:900';
+  const tileRotate = camp && camp.tile.rotate ? `transform:rotate(${camp.tile.rotate}deg);` : '';
+  const ctileStrong = camp
+    ? `font-size:${camp.countdown.digitSize}px`
+    : 'font-size:clamp(19px,2vw,24px)';
+  const headlineGlow = camp
+    ? `0 0 ${Math.round(camp.lighting.intensity / 2)}px var(--dh-glow)`
+    : '0 0 28px color-mix(in srgb,var(--dh-glow) 45%,transparent)';
+  const bgAngle = camp ? camp.lighting.angle : 160;
+  const bubbleBg = camp ? camp.mascot.bubbleBg : '#faf7ff';
+  const bubbleText = camp ? camp.mascot.bubbleText : '#241733';
+  const bubbleRadius = camp && camp.mascot.bubbleStyle === 'cloud' ? '50% / 50%' : '18px 18px 18px 4px';
+  const hoverTransform = camp
+    ? ({ 'tilt-bounce': 'translateY(-4px) rotate(-2deg) scale(1.03)', tilt: 'rotate(-2deg)', bounce: 'translateY(-4px)', none: '' }[camp.mascot.reaction] ?? 'translateY(-4px) rotate(-2deg) scale(1.03)')
+    : 'translateY(-4px) rotate(-2deg) scale(1.03)';
+  // Reaction 'none' removes the hover rule entirely (no empty transform).
+  const hoverRule = hoverTransform
+    ? `.dh-b-hoverable .dh-b-beans:hover img,.dh-b-hoverable .dh-b-beans:focus-visible img{transform:${hoverTransform}}`
+    : '';
+  // Stage sizing (campaign.layout when active; legacy bannerHeight +
+  // fixed padding otherwise). Height 0 means natural height.
+  const stageMinHeight = camp
+    ? (camp.layout.desktop.height ? `${camp.layout.desktop.height}px` : '0')
+    : `${Math.max(220, c.bannerHeight || 150)}px`;
+  const stagePadding = camp
+    ? `${camp.layout.desktop.padTop}px 24px ${camp.layout.desktop.padBottom}px`
+    : '18px 24px 0';
+  const stageMinHeightMobile = camp
+    ? (camp.layout.mobile.height ? `${camp.layout.mobile.height}px` : '0')
+    : '0';
+  const stagePaddingMobile = camp
+    ? `${camp.layout.mobile.padTop}px 16px ${camp.layout.mobile.padBottom}px`
+    : '14px 16px 0';
   return `
-.dh-banner3d{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--dh-bg) 0%,var(--dh-bg2) 100%);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+.dh-banner3d{position:relative;overflow:hidden;background:linear-gradient(${bgAngle}deg,var(--dh-bg) 0%,var(--dh-bg2) 100%);color:#fff;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
 .dh-banner3d .dh-b-announce{text-align:center;padding:8px 16px;font-size:14px;letter-spacing:.02em;background:rgba(0,0,0,.22)}
 .dh-banner3d .dh-b-announce a{color:inherit}
-.dh-b-stage{position:relative;display:grid;grid-template-columns:minmax(150px,230px) 1fr;align-items:end;gap:8px;min-height:${Math.max(220, c.bannerHeight || 150)}px;padding:18px 24px 0;perspective:var(--dh-persp,900px);transform-style:preserve-3d;overflow:hidden}
+.dh-b-stage{position:relative;display:grid;grid-template-columns:minmax(150px,230px) 1fr;align-items:end;gap:8px;min-height:${stageMinHeight};padding:${stagePadding};perspective:var(--dh-persp,900px);transform-style:preserve-3d;overflow:hidden}
 .dh-b-layer{position:relative;transform:translate3d(calc(var(--dh-px,0px)*var(--dh-pf,0)),calc(var(--dh-py,0px)*var(--dh-pf,0)),var(--dh-pz,0px));will-change:transform}
 .dh-b-bg{position:absolute;inset:0;--dh-pz:-80px;--dh-pf:-0.35;pointer-events:none}
 .dh-b-bg::before{content:"";position:absolute;inset:0;background:radial-gradient(60% 90% at 70% 10%,color-mix(in srgb,var(--dh-glow) 22%,transparent),transparent 70%),radial-gradient(50% 70% at 12% 90%,color-mix(in srgb,var(--dh-accent) 14%,transparent),transparent 70%)}
@@ -115,25 +161,25 @@ function bannerStyles(model, c) {
 .dh-b-scenery svg,.dh-b-decor svg,.dh-b-fg svg{width:100%;height:100%;display:block}
 .dh-b-decor{position:absolute;left:0;right:0;top:0;height:84px;--dh-pz:-25px;--dh-pf:-0.12;pointer-events:none}
 .dh-b-copy{position:relative;z-index:3;--dh-pz:20px;--dh-pf:0.12;text-align:center;padding-bottom:16px;min-width:0;grid-column:2;grid-row:1}
-.dh-b-headline{margin:0;font-weight:900;line-height:.95;letter-spacing:.01em;font-size:clamp(30px,4.6vw,${fs}px);color:var(--dh-text);text-wrap:balance;text-shadow:0 2px 0 color-mix(in srgb,var(--dh-text) 55%,#000),0 6px 18px rgba(0,0,0,.45),0 0 28px color-mix(in srgb,var(--dh-glow) 45%,transparent)}
+.dh-b-headline{margin:0;font-weight:900;line-height:.95;letter-spacing:.01em;font-size:clamp(30px,4.6vw,${fs}px);color:var(--dh-text);text-wrap:balance;text-shadow:0 2px 0 color-mix(in srgb,var(--dh-text) 55%,#000),0 6px 18px rgba(0,0,0,.45),${headlineGlow}}
 .dh-b-subtitle{margin:10px 0 0;font-size:clamp(15px,1.6vw,19px);color:rgba(255,255,255,.92);text-shadow:0 1px 6px rgba(0,0,0,.5)}
 .dh-b-row{display:flex;align-items:stretch;justify-content:center;gap:14px;margin-top:14px;flex-wrap:wrap}
-.dh-b-tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--dh-tile);color:var(--dh-tile-text);border-radius:${tileR}px;padding:10px 18px;box-shadow:inset 0 2px 0 rgba(255,255,255,.55),inset 0 -3px 0 rgba(0,0,0,.18),0 8px 20px rgba(0,0,0,.35);min-width:132px}
-.dh-b-tile strong{font-size:clamp(26px,3vw,38px);font-weight:900;line-height:1}
+.dh-b-tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:var(--dh-tile);color:var(--dh-tile-text);border-radius:${tileR}px;padding:10px 18px;box-shadow:${tileShadow};min-width:132px;${tileRotate}}
+.dh-b-tile strong{${tileStrong};line-height:1}
 .dh-b-tile span{font-size:clamp(11px,1.1vw,13px);font-weight:800;letter-spacing:.14em;text-transform:uppercase}
 .dh-b-count{display:flex;flex-direction:column;align-items:center;gap:6px}
 .dh-b-count-label{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;letter-spacing:.18em;text-transform:uppercase;color:rgba(255,255,255,.92)}
 .dh-b-count-label svg{width:15px;height:15px}
 .dh-b-tiles{display:flex;gap:8px}
 .dh-b-ctile{display:flex;flex-direction:column;align-items:center;justify-content:center;background:var(--dh-clock);color:var(--dh-clock-text);border:1px solid rgba(255,255,255,.22);border-radius:${tileR}px;padding:7px 10px;min-width:58px;box-shadow:0 6px 16px rgba(0,0,0,.3)}
-.dh-b-ctile strong{font-size:clamp(19px,2vw,24px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
+.dh-b-ctile strong{${ctileStrong};font-weight:800;font-variant-numeric:tabular-nums;line-height:1}
 .dh-b-ctile small{font-size:10px;font-weight:700;letter-spacing:.14em;opacity:.85;margin-top:3px}
 .dh-b-mascot{position:relative;z-index:4;--dh-pz:60px;--dh-pf:0.3;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0;grid-column:1;grid-row:1}
 .dh-b-beans{position:relative;background:none;border:0;padding:0;cursor:pointer;line-height:0;width:calc(190px*var(--dh-mascot-scale,1));max-width:44vw;transform:translate(calc(var(--dh-mx,0)*1%),calc(var(--dh-my,0)*1%));filter:drop-shadow(0 14px 14px rgba(0,0,0,.45)) drop-shadow(0 0 22px color-mix(in srgb,var(--dh-glow) 30%,transparent))}
 .dh-b-beans img{width:100%;height:auto;display:block}
 .dh-b-beans:focus-visible{outline:3px solid var(--dh-glow);outline-offset:4px;border-radius:12px}
 .dh-b-shadow{width:62%;height:14px;margin-top:-6px;border-radius:50%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),transparent 70%)}
-.dh-b-bubble{position:absolute;left:calc(100% - 34px);bottom:calc(100% - 26px);width:max-content;max-width:230px;background:#faf7ff;color:#241733;border:1px solid #b69ad9;border-radius:18px 18px 18px 4px;padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:6}
+.dh-b-bubble{position:absolute;left:calc(100% - 34px);bottom:calc(100% - 26px);width:max-content;max-width:230px;background:${bubbleBg};color:${bubbleText};border:1px solid #b69ad9;border-radius:${bubbleRadius};padding:10px 14px;font-size:14px;line-height:1.35;box-shadow:0 8px 22px rgba(0,0,0,.35);z-index:6}
 .dh-b-bubble[hidden]{display:none}
 .dh-b-fg{position:absolute;left:0;right:0;bottom:0;height:64px;--dh-pz:90px;--dh-pf:0.45;pointer-events:none;z-index:5}
 .dh-b-fg svg{width:100%;height:100%;display:block}
@@ -150,7 +196,7 @@ function bannerStyles(model, c) {
 /* Breathing + hover reaction (mascot inner img, transform-only). */
 .dh-breathe .dh-b-beans img{animation:dh-breathe calc(4.2s/var(--dh-speed,1)) ease-in-out infinite}
 @keyframes dh-breathe{0%,100%{transform:scale(1)}50%{transform:scale(1.018) translateY(-2px)}}
-.dh-b-hoverable .dh-b-beans:hover img,.dh-b-hoverable .dh-b-beans:focus-visible img{transform:translateY(-4px) rotate(-2deg) scale(1.03)}
+${hoverRule}
 .dh-b-hoverable .dh-b-beans img{transition:transform .25s ease}
 /* Desktop layouts. */
 .dh-layout-center .dh-b-stage{grid-template-columns:1fr;text-align:center}
@@ -158,7 +204,7 @@ function bannerStyles(model, c) {
 .dh-layout-center .dh-b-copy{padding-left:170px}
 /* Mobile: stack (default) or compact. */
 @media (max-width:600px){
-  .dh-b-stage{grid-template-columns:1fr;gap:0;min-height:0;padding:14px 16px 0}
+  .dh-b-stage{grid-template-columns:1fr;gap:0;min-height:${stageMinHeightMobile};padding:${stagePaddingMobile}}
   .dh-b-copy{grid-column:1}
   .dh-b-mascot{grid-column:1;order:-1;align-items:flex-start}
   .dh-b-beans{width:calc(132px*var(--dh-mascot-scale,1)*var(--dh-mascot-mobile,.8))}
@@ -181,6 +227,12 @@ function bannerStyles(model, c) {
 }
 .dh-reduced .dh-b-beans,.dh-reduced .dh-b-beans img,.dh-reduced .dh-b-shadow{animation:none!important;transition:none!important}
 .dh-reduced .dh-b-layer{transform:none!important}
+${camp ? `
+/* Campaign exit (campaign.animation.exit) + digit flip (countdown.animateDigits). */
+.dh-b-exit-fade{opacity:0;transition:opacity .4s ease}
+.dh-b-exit-slide{transform:translateY(100%);opacity:0;transition:transform .4s ease,opacity .4s ease}
+${camp.countdown.animateDigits ? `@keyframes dh-cd-flip{from{opacity:.4;transform:translateY(-6px)}to{opacity:1;transform:translateY(0)}}
+.dh-cd-flip{animation:dh-cd-flip .3s ease-out both}` : ''}` : ''}
 `;
 }
 
@@ -257,15 +309,18 @@ function renderFlat(c, messages) {
 }
 
 // --- 3D banner -------------------------------------------------------------
-function render3d(c, model, messages, reduced) {
+// `camp` is the normalized campaign.* object, or null when the Campaign
+// Studio has not changed anything (whole-object gate in bannerClient).
+// With camp === null every line below renders exactly as before the merge.
+function render3d(c, model, messages, reduced, camp) {
   const speed = Number.isFinite(c.banner3dSpeed) ? c.banner3dSpeed : 1;
   const bar = document.createElement('div');
   bar.id = 'ldd-banner';
   bar.className = 'dh-banner3d'
     + ` dh-emerge-${c.banner3dEmergence || 'climb'}`
     + (c.banner3dHover ? ' dh-b-hoverable' : '')
-    + ` dh-layout-${c.banner3dDesktopLayout || 'grid'}`
-    + ` dh-mobile-${c.banner3dMobileLayout || 'stack'}`
+    + ` dh-layout-${camp ? camp.layout.desktop.composition : (c.banner3dDesktopLayout || 'grid')}`
+    + ` dh-mobile-${camp ? camp.layout.mobile.composition : (c.banner3dMobileLayout || 'stack')}`
     + (reduced ? ' dh-reduced' : ' dh-breathe');
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', 'Announcement');
@@ -277,7 +332,7 @@ function render3d(c, model, messages, reduced) {
   bar.style.setProperty('--dh-speed', String(speed));
 
   const style = document.createElement('style');
-  style.textContent = bannerStyles(model, c);
+  style.textContent = bannerStyles(model, c, camp);
   bar.append(style);
 
   // Announcement strip (rotating messages), above the 3D stage.
@@ -309,11 +364,15 @@ function render3d(c, model, messages, reduced) {
   stage.append(bg);
 
   // Layer 2 — seasonal scenery (inline SVG, preset-selected).
+  // Campaign accents.intensity: how strongly the seasonal layers show
+  // (intensity/100 on scenery, decor and foreground alike). The Studio
+  // mini preview does not render this slider — storefront only.
   if (c.banner3dScenery) {
     const sc = document.createElement('div');
     sc.className = 'dh-b-layer dh-b-scenery';
     sc.setAttribute('aria-hidden', 'true');
     sc.innerHTML = (SCENERY[model.scenery] || SCENERY.none)();
+    if (camp) sc.style.opacity = (camp.accents.intensity / 100).toFixed(2);
     stage.append(sc);
   }
 
@@ -323,6 +382,7 @@ function render3d(c, model, messages, reduced) {
     dc.className = 'dh-b-layer dh-b-decor';
     dc.setAttribute('aria-hidden', 'true');
     dc.innerHTML = (DECOR[model.decor] || DECOR.none)();
+    if (camp) dc.style.opacity = (camp.accents.intensity / 100).toFixed(2);
     stage.append(dc);
   }
 
@@ -366,14 +426,20 @@ function render3d(c, model, messages, reduced) {
     label.append(lt);
     const tiles = document.createElement('div');
     tiles.className = 'dh-b-tiles';
-    for (const labText of LABELS) {
+    // Campaign countdown labels (custom text) + showLabels toggle; the
+    // legacy LABELS are used until the gate opens.
+    const labelTexts = camp
+      ? [camp.countdown.labels.days, camp.countdown.labels.hrs, camp.countdown.labels.min, camp.countdown.labels.sec]
+      : LABELS;
+    for (const labText of labelTexts) {
       const t = document.createElement('div');
       t.className = 'dh-b-ctile';
       const v = document.createElement('strong');
       v.textContent = '00';
       const s = document.createElement('small');
       s.textContent = labText;
-      t.append(v, s);
+      t.append(v);
+      if (!camp || camp.countdown.showLabels) t.append(s);
       tiles.append(t);
       digitEls.push(v);
     }
@@ -398,7 +464,12 @@ function render3d(c, model, messages, reduced) {
   beansBtn.setAttribute('aria-expanded', 'false');
   const im = document.createElement('img');
   im.alt = 'Beans the husky';
-  im.src = reduced ? '/__ldd/beans.png' : '/__ldd/beans.gif';
+  // Campaign mascot.art: 'png' forces the static art, 'gif'/'layers'
+  // use the animated art ('layers' falls back to the GIF until the art
+  // exists — see campaign-schema.js MERGE_INSTRUCTIONS step 5).
+  im.src = reduced
+    ? '/__ldd/beans.png'
+    : (camp && camp.mascot.art === 'png' ? '/__ldd/beans.png' : '/__ldd/beans.gif');
   im.addEventListener('error', () => { if (!im.src.endsWith('/__ldd/beans.png')) im.src = '/__ldd/beans.png'; });
   beansBtn.append(im);
   const shadow = document.createElement('div');
@@ -406,7 +477,9 @@ function render3d(c, model, messages, reduced) {
   shadow.setAttribute('aria-hidden', 'true');
   mascot.append(beansBtn, shadow);
   let bubble = null;
-  if (c.banner3dSpeech && model.bubble) {
+  // Campaign bubbleStyle 'none' removes the bubble (the mini preview
+  // still renders its text — see open items).
+  if (c.banner3dSpeech && model.bubble && (!camp || camp.mascot.bubbleStyle !== 'none')) {
     bubble = document.createElement('div');
     bubble.className = 'dh-b-bubble';
     bubble.setAttribute('role', 'status');
@@ -422,6 +495,7 @@ function render3d(c, model, messages, reduced) {
     fg.className = 'dh-b-layer dh-b-fg';
     fg.setAttribute('aria-hidden', 'true');
     fg.innerHTML = (FOREGROUND[model.fg] || FOREGROUND.none)();
+    if (camp) fg.style.opacity = (camp.accents.intensity / 100).toFixed(2);
     stage.append(fg);
   }
 
@@ -446,10 +520,35 @@ export function bannerClient(c) {
   }
 
   const model = resolveBanner3d(c);
-  const { bar, msg, stage, beansBtn, bubble, countdownEl, digitEls } = render3d(c, model, messages, reduced);
+  // Campaign gate (whole-object): the campaign.* defaults do NOT exactly
+  // reproduce the legacy banner (tile fontWeight 800 vs 900, fontSize
+  // 40px vs clamp(26px,3vw,38px), depth 40 vs fixed shadow, digitSize
+  // 28px vs clamp), so the campaign keys only take effect once the
+  // Studio has changed something — the normalized object differs from
+  // CAMPAIGN_DEFAULTS. Until then the banner renders exactly as today
+  // (verify-banner-3d stays green); once any campaign edit lands, the
+  // storefront matches the Studio mini preview. Applying a preset opens
+  // the gate (it sets campaign.preset), which is the intended look.
+  const campaign = getCampaign(c);
+  const camp = JSON.stringify(campaign) !== JSON.stringify(CAMPAIGN_DEFAULTS) ? campaign : null;
+  const { bar, msg, stage, beansBtn, bubble, countdownEl, digitEls } = render3d(c, model, messages, reduced, camp);
   const anchor = document.querySelector('header,[role="banner"]') || document.body.firstChild;
   (anchor.parentNode || document.body).insertBefore(bar, anchor);
   startRotation(msg, messages, c);
+
+  // --- Campaign exit on countdown expiry --------------------------------
+  // Whole-banner exit (campaign.animation.exit + exitOnExpiry); 'slide'
+  // is translateY(100%) per the EXIT_MODES label "Slide down". The
+  // banner client runs once at load, so a "turned off" exit trigger
+  // (exit when the campaign is switched off) is not implementable here
+  // — open item.
+  const exitBanner = () => {
+    if (!camp) return;
+    const mode = camp.animation.exit;
+    if (mode === 'none') { bar.style.display = 'none'; return; }
+    bar.classList.add(mode === 'slide' ? 'dh-b-exit-slide' : 'dh-b-exit-fade');
+    setTimeout(() => { bar.style.display = 'none'; }, 450);
+  };
 
   // --- Countdown: live digits, update-only-changed, pause offscreen. -----
   let countdownTimer = null;
@@ -458,8 +557,9 @@ export function bannerClient(c) {
     const end = new Date(c.deadline).getTime();
     let diff = end - Date.now();
     if (!Number.isFinite(end) || diff <= 0) {
-      countdownEl.hidden = true;
       stopCountdown();
+      if (camp?.animation.exitOnExpiry) exitBanner();
+      else countdownEl.hidden = true;
       return;
     }
     const d = Math.floor(diff / 86400000); diff -= d * 86400000;
@@ -468,7 +568,16 @@ export function bannerClient(c) {
     const s = Math.floor(diff / 1000);
     [d, h, m, s].forEach((v, i) => {
       const txt = String(v).padStart(2, '0');
-      if (digitEls[i] && digitEls[i].textContent !== txt) digitEls[i].textContent = txt;
+      if (digitEls[i] && digitEls[i].textContent !== txt) {
+        digitEls[i].textContent = txt;
+        // Campaign digit flip (countdown.animateDigits): restart the
+        // flip animation on the changed digit only.
+        if (camp?.countdown.animateDigits) {
+          digitEls[i].classList.remove('dh-cd-flip');
+          void digitEls[i].offsetWidth; // restart the animation
+          digitEls[i].classList.add('dh-cd-flip');
+        }
+      }
     });
   };
   const startCountdown = () => {
@@ -491,6 +600,20 @@ export function bannerClient(c) {
       new IntersectionObserver((entries) => setVisible(entries[0].isIntersecting), { threshold: 0 }).observe(bar);
     }
     document.addEventListener('visibilitychange', () => setVisible(!document.hidden));
+  }
+
+  // Replay (Animation Studio): re-trigger the digit flip on all digits
+  // so a replay replays the countdown animation as well as the CSS
+  // entrances the animation client restarts on the same event.
+  if (camp?.countdown.animateDigits) {
+    document.addEventListener('dh:replay-animations', () => {
+      for (const el of digitEls) {
+        if (!el) continue;
+        el.classList.remove('dh-cd-flip');
+        void el.offsetWidth;
+        el.classList.add('dh-cd-flip');
+      }
+    });
   }
 
   // --- Speech bubble: hover / focus / tap, auto-hide, once after emerge. --
@@ -547,6 +670,12 @@ export function bannerClient(c) {
       if (!raf) raf = requestAnimationFrame(apply);
     });
     stage.addEventListener('pointerleave', () => {
+      target = { x: 0, y: 0 };
+      if (!raf) raf = requestAnimationFrame(apply);
+    });
+    // Replay (Animation Studio): reset the parallax target so the next
+    // pointer move re-animates from the neutral position.
+    document.addEventListener('dh:replay-animations', () => {
       target = { x: 0, y: 0 };
       if (!raf) raf = requestAnimationFrame(apply);
     });

@@ -114,6 +114,10 @@ export function beansClient(c) {
   }
   beansBtn.addEventListener('click', () => { wake(); speak(c.quotes || 'I shed, therefore I am.'); });
   document.addEventListener('visibilitychange', wake);
+  // Replay (Animation Studio): restart the idle timer so the dock's
+  // animated art replays alongside the CSS entrances the animation
+  // client restarts on the same event.
+  document.addEventListener('dh:replay-animations', wake);
   // Mobile gate: hide the dock on small screens unless beansMobile is on.
   const mobile = () => matchMedia('(max-width:600px)').matches && !c.beansMobile;
   function sync() {

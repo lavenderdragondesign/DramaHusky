@@ -22,11 +22,20 @@ import { welcomeClient } from './welcome.js';
 import { perfClient } from './perf.js';
 import { backTopClient } from './back-top.js';
 import { initCartSlot } from './cart.js';
+import { typographyClient } from './typography.js';
+import { appearanceClient } from './appearance.js';
+import { animationClient } from './animation.js';
 
-// Registry keyed by name. `cart` is FIRST (View Cart fix, v1.5 — the slot
-// is reserved server-side in enhance.js before first paint, and the cart
-// client must mount before the other clients touch the header).
+// Registry keyed by name. `animation` is FIRST (Animation Studio, v1.8 —
+// .dh-anim-on must be present before the other clients render their
+// elements). `cart` is second (View Cart fix, v1.5 — the slot is reserved
+// server-side in enhance.js before first paint, and the cart client must
+// mount before the other clients touch the header). `typography` +
+// `appearance` are LAST: their <style> tags must be the last stylesheets
+// in the document so Studio values win equal-specificity ties (typography
+// vs the banner's own <style>; appearance uses !important either way).
 export const clientRegistry = {
+  animation: animationClient,
   cart: initCartSlot,
   recommendations: recommendationsClient,
   sticky: stickyPurchaseClient,
@@ -43,8 +52,10 @@ export const clientRegistry = {
   grid: gridClient,
   perf: perfClient,
   sizeChart: sizeChartClient,
+  typography: typographyClient,
+  appearance: appearanceClient,
 };
 
-export const CLIENT_ORDER = ['cart', 'recommendations', 'sticky', 'neon', 'badges', 'darkMode', 'beans', 'banner', 'welcome', 'backTop', 'search', 'favorites', 'share', 'grid', 'perf', 'sizeChart'];
+export const CLIENT_ORDER = ['animation', 'cart', 'recommendations', 'sticky', 'neon', 'badges', 'darkMode', 'beans', 'banner', 'welcome', 'backTop', 'search', 'favorites', 'share', 'grid', 'perf', 'sizeChart', 'typography', 'appearance'];
 
 export default clientRegistry;

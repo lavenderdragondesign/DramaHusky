@@ -3,7 +3,7 @@
 > P0 integration (2026-12-04, checkpoint `7bea8eca18`): the client bundle
 > replaces `.toString()` serialization — `storefront/src/inject.js` was
 > deleted (see "Clients" below); the storefront schema was 128 keys (99
-> snapshot + 29 live-only) at P0 — P1-C adds 20 `banner3d.*` keys (now 148);
+> snapshot + 29 live-only) at P0 — P1-C adds 20 `banner3d.*` keys (now 148); the four studios add 4 keys (now 152);
 > cart settings are unified in
 > `shared/cart-schema.js`; the cart client is built and registered. The
 > `/ldd-marketing/*` serving route is resolved (zone route → `marketing`
@@ -37,7 +37,7 @@ minified JS, so a byte-identical port was neither possible nor the goal.
 | Transformed responses: `cache-control: private, no-store`, etag/last-modified stripped | `enhance.js` (`enhanceResponse`) | Ported |
 | Safe mode `LDD_SAFE_MODE==='1'` bypasses enhancement | `index.js`, `config.js` (`isSafeMode`) | Ported |
 
-## Settings — storefront (148 keys: 99 snapshot + 29 live-only + 20 banner3d)
+## Settings — storefront (152 keys: 99 snapshot + 29 live-only + 20 banner3d + 4 studios)
 
 The original line-3 `defaults` literal has 99 keys, but the live KV config
 (verified 2026-12-04, `scratch/cf-live-config.json`) has **128 keys** — all
@@ -52,7 +52,7 @@ The original line-3 `defaults` literal has 99 keys, but the live KV config
 EXACT names/defaults from original line 3; the 29 live-only keys carry the
 live values as their effective defaults in `shared/config-schema.js`
 (`storefrontDefaults`), generated snapshot `config/storefront.defaults.json`
-(148 keys, verified by `config/generate-defaults.js`). Verified against the
+(152 keys, verified by `config/generate-defaults.js`). Verified against the
 live config snapshot: `normalize()` drops **0** keys and changes **0**
 values — a snapshot-only schema would have dropped live Christmas/campaign
 theme settings.

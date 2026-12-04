@@ -117,17 +117,18 @@ await check('nav: all 16 sections render (settings, placeholder, system)', async
   assert.ok(q('#dh-content').textContent.includes('Missing'), 'klaviyo shows the real missing-key status');
 });
 
-await check('settings: appearance renders real controls; toggle edits the draft', async () => {
+await check('settings: Appearance Studio renders real controls; toggle edits the draft', async () => {
   click(q('[data-nav="appearance"]'));
   await sleep(20);
-  assert.ok(q('#dh-content').textContent.includes('Neon buttons'), 'neon buttons field present');
-  assert.ok(q('#dh-content').textContent.includes('Button corner radius'), 'slider field present');
-  const sw = q('[data-field][data-key="neonButtons"] .dh-switch');
-  assert.ok(sw, 'neon buttons switch found');
-  assert.equal(sw.getAttribute('aria-checked'), 'true');
+  assert.ok(q('#dh-content h2')?.textContent.includes('Appearance'), 'Appearance Studio heading present');
+  assert.ok(q('#dh-content').textContent.includes('Global tokens'), 'global tokens section present');
+  assert.ok(q('#dh-content').textContent.includes('Buttons'), 'buttons component card present');
+  const sw = q('[data-appearance-toggle="buttons"]');
+  assert.ok(sw, 'buttons override switch found');
+  assert.equal(sw.getAttribute('aria-checked'), 'false', 'buttons override off by default');
   click(sw);
   await sleep(20);
-  assert.equal(sw.getAttribute('aria-checked'), 'false');
+  assert.equal(sw.getAttribute('aria-checked'), 'true', 'override on after toggle');
   assert.ok(q('#dh-dirty-badge').classList.contains('dh-show'), 'dirty badge shows');
   assert.ok(q('#dh-savebar').classList.contains('dh-show'), 'save bar shows');
   assert.ok(q('[data-nav="appearance"]').classList.contains('dh-dirty'), 'nav section shows a dirty dot');
@@ -136,11 +137,11 @@ await check('settings: appearance renders real controls; toggle edits the draft'
 await check('undo/redo: toggle flips back and forward', async () => {
   click(q('#dh-undo'));
   await sleep(20);
-  assert.equal(q('[data-field][data-key="neonButtons"] .dh-switch').getAttribute('aria-checked'), 'true');
+  assert.equal(q('[data-appearance-toggle="buttons"]').getAttribute('aria-checked'), 'false');
   assert.ok(!q('#dh-dirty-badge').classList.contains('dh-show'), 'clean after undo');
   click(q('#dh-redo'));
   await sleep(20);
-  assert.equal(q('[data-field][data-key="neonButtons"] .dh-switch').getAttribute('aria-checked'), 'false');
+  assert.equal(q('[data-appearance-toggle="buttons"]').getAttribute('aria-checked'), 'true');
   assert.ok(q('#dh-dirty-badge').classList.contains('dh-show'), 'dirty again after redo');
 });
 
@@ -170,9 +171,12 @@ await check('save: PUTs the changed storefront config, clears dirty state', asyn
   assert.equal(puts.length, before + 1, 'one PUT issued');
   assert.equal(puts[puts.length - 1].url, '/ldd-control/settings');
   const body = JSON.parse(puts[puts.length - 1].body);
-  assert.equal(body.neonButtons, false, 'PUT carries the edited value');
+  assert.equal(body.appearance.components.buttons.enabled, true, 'PUT carries the edited appearance override');
   assert.equal(body.campaignTitle, 'MERRY & BRIGHT SALE', 'PUT preserves untouched values');
   assert.ok(body.cart, 'PUT preserves the cart namespace');
+  assert.ok(body.typography && typeof body.typography === 'object', 'PUT keeps the merged typography key');
+  assert.ok(body.campaign && typeof body.campaign === 'object', 'PUT keeps the merged campaign key');
+  assert.ok(body.animation && typeof body.animation === 'object', 'PUT keeps the merged animation key');
   assert.ok(!q('#dh-dirty-badge').classList.contains('dh-show'), 'clean after save');
   assert.ok(q('#dh-toasts').textContent.includes('Saved'), 'saved toast shown');
 });

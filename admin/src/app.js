@@ -18,6 +18,14 @@ import { icon } from './icons.js';
 import { renderSettingsSection, coerceValue, fieldRowId } from './controls.js';
 import { renderDashboard } from './dashboard.js';
 import { renderPlaceholder, renderKlaviyo, renderAnalytics, renderAssets, renderSystem } from './sections.js';
+import { renderTypography, mountTypography } from './sections/typography.js';
+import { typographyDirty } from './sections/typography-schema.js';
+import { renderAppearance, mountAppearance } from './sections/appearance.js';
+import { appearanceDirty } from './sections/appearance-schema.js';
+import { renderCampaign, mountCampaign } from './sections/campaign.js';
+import { campaignDirty } from './sections/campaign-schema.js';
+import { renderAnimation, mountAnimation } from './sections/animation.js';
+import { animationDirty } from './sections/animation-schema.js';
 import { searchSettings } from './search.js';
 import { BEANS_PNG_URL } from '../../storefront/src/assets.js';
 import { STUDIO_NAME, STUDIO_VERSION } from './index.js';
@@ -186,7 +194,12 @@ export function boot(opts = {}) {
     const dirtySections = store.dirtySections();
     document.querySelectorAll('#dh-nav .dh-nav-item').forEach((el) => {
       const id = el.getAttribute('data-nav');
-      el.classList.toggle('dh-dirty', dirtySections.has(SECTIONS[id]?.settingsSection || id));
+      const dirty = dirtySections.has(SECTIONS[id]?.settingsSection || id)
+        || (id === 'appearance' && appearanceDirty(store))
+        || (id === 'typography' && typographyDirty(store))
+        || (id === 'campaigns' && campaignDirty(store))
+        || (id === 'animations' && animationDirty(store));
+      el.classList.toggle('dh-dirty', dirty);
       el.classList.toggle('dh-active', id === app.currentSection);
     });
     const badge = document.getElementById('dh-dirty-badge');
@@ -204,12 +217,45 @@ export function boot(opts = {}) {
     });
   }
 
+  // Appearance Studio mount handle — destroyed whenever the section
+  // re-renders or the user navigates away (revokes the preview session).
+  let appearanceMount = null;
+
+  // Typography Studio mount handle — same lifecycle as Appearance.
+  let typographyMount = null;
+
+  // Campaign Studio mount handle — same lifecycle.
+  let campaignMount = null;
+
+  // Animation Studio mount handle — same lifecycle.
+  let animationMount = null;
+
   function renderSection() {
     const content = document.getElementById('dh-content');
     if (!content) return;
+    if (appearanceMount) {
+      try { appearanceMount.destroy(); } catch { /* already gone */ }
+      appearanceMount = null;
+    }
+    if (typographyMount) {
+      try { typographyMount.destroy(); } catch { /* already gone */ }
+      typographyMount = null;
+    }
+    if (campaignMount) {
+      try { campaignMount.destroy(); } catch { /* already gone */ }
+      campaignMount = null;
+    }
+    if (animationMount) {
+      try { animationMount.destroy(); } catch { /* already gone */ }
+      animationMount = null;
+    }
     const section = SECTIONS[app.currentSection] || SECTIONS.dashboard;
     let html;
     if (section.kind === 'dashboard') html = renderDashboard(app);
+    else if (section.kind === 'appearance') html = renderAppearance(app);
+    else if (section.kind === 'typography') html = renderTypography(app);
+    else if (section.kind === 'campaigns') html = renderCampaign(app);
+    else if (section.kind === 'animation') html = renderAnimation(app);
     else if (section.kind === 'settings') html = renderSettingsSection(section, app.store, { showAdvanced: !!app.showAdvanced[section.id] });
     else if (section.kind === 'klaviyo') html = renderKlaviyo(app);
     else if (section.kind === 'analytics') html = renderAnalytics(app);
@@ -219,6 +265,26 @@ export function boot(opts = {}) {
     content.innerHTML = html;
     updateCrumbs();
     updateDirtyUI();
+    if (section.kind === 'appearance') {
+      try { appearanceMount = mountAppearance(app, content); } catch (e) {
+        toast('Appearance Studio could not start: ' + (e?.message || e), 'error');
+      }
+    }
+    if (section.kind === 'typography') {
+      try { typographyMount = mountTypography(app, content); } catch (e) {
+        toast('Typography Studio could not start: ' + (e?.message || e), 'error');
+      }
+    }
+    if (section.kind === 'campaigns') {
+      try { campaignMount = mountCampaign(app, content); } catch (e) {
+        toast('Campaign Studio could not start: ' + (e?.message || e), 'error');
+      }
+    }
+    if (section.kind === 'animation') {
+      try { animationMount = mountAnimation(app, content); } catch (e) {
+        toast('Animation Studio could not start: ' + (e?.message || e), 'error');
+      }
+    }
     if (app.pendingHighlight) {
       const { source, key } = app.pendingHighlight;
       app.pendingHighlight = null;

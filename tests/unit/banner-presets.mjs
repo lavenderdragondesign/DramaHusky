@@ -69,9 +69,9 @@ ok('resolveBanner3d: saved wins, empty fills from preset', () => {
 });
 
 // 5. Live KV config still normalizes with 0 drops / 0 changes (P0 invariant),
-// now with the 20 banner3d keys present.
-ok('normalize(live config): 0 dropped, 0 changed; 148 keys', () => {
-  assert.equal(Object.keys(storefrontDefaults).length, 148);
+// now with the 20 banner3d keys + 4 studio keys present.
+ok('normalize(live config): 0 dropped, 0 changed; 152 keys', () => {
+  assert.equal(Object.keys(storefrontDefaults).length, 152);
   assert.equal(Object.keys(BANNER3D_DEFAULTS).length, 20);
   const wrap = JSON.parse(fs.readFileSync(new URL('../../..//scratch/cf-live-config.json', import.meta.url), 'utf8'));
   const live = JSON.parse(JSON.parse(wrap.content[0].text).settings_config);

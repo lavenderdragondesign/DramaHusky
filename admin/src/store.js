@@ -17,6 +17,10 @@
 import { storefrontDefaults, marketingDefaults } from '../../shared/config-schema.js';
 import { cartDefaults } from '../../shared/cart-schema.js';
 import { FIELD_META, FIELD_BY_KEY, SETTINGS_SECTIONS } from './schema-meta.js';
+import { APPEARANCE_KEY, validateAppearanceObject } from './sections/appearance-schema.js';
+import { TYPOGRAPHY_KEY, validateTypographyObject } from './sections/typography-schema.js';
+import { CAMPAIGN_KEY, validateCampaignObject } from './sections/campaign-schema.js';
+import { ANIMATION_KEY, validateAnimationObject } from './sections/animation-schema.js';
 
 export const STOREFRONT_SETTINGS_URL = '/ldd-control/settings';
 export const MARKETING_SETTINGS_URL = '/ldd-marketing/settings';
@@ -371,6 +375,60 @@ function validateSourceConfig(source, cfg, errors, warnings) {
   const checked = {};
   for (const [key, value] of Object.entries(cfg)) {
     if (SERVER_MANAGED_KEYS.has(key)) continue; // preserved by the server
+    if (source === 'storefront' && key === APPEARANCE_KEY) {
+      // Appearance Studio keys (admin/src/sections/appearance-schema.js).
+      // Validated by their own schema; the server keeps them (schema
+      // merge landed — shared/config-schema.js normalizes them).
+      const result = validateAppearanceObject(value);
+      if (!result.ok) {
+        for (const err of result.errors) errors.push(`storefront.appearance: ${err}`);
+        continue;
+      }
+      for (const w of result.warnings) warnings.push(`storefront.appearance: ${w}`);
+      checked[APPEARANCE_KEY] = result.checked;
+      continue;
+    }
+    if (source === 'storefront' && key === TYPOGRAPHY_KEY) {
+      // Typography Studio keys (admin/src/sections/typography-schema.js).
+      // Validated by their own schema; the server keeps them (schema
+      // merge landed — shared/config-schema.js normalizes them).
+      const result = validateTypographyObject(value);
+      if (!result.ok) {
+        for (const err of result.errors) errors.push(`storefront.typography: ${err}`);
+        continue;
+      }
+      for (const w of result.warnings) warnings.push(`storefront.typography: ${w}`);
+      checked[TYPOGRAPHY_KEY] = result.checked;
+      continue;
+    }
+    if (source === 'storefront' && key === CAMPAIGN_KEY) {
+      // Campaign Studio keys (admin/src/sections/campaign-schema.js).
+      // Validated by their own schema; the server keeps them (schema
+      // merge landed — shared/config-schema.js normalizes them).
+      const result = validateCampaignObject(value);
+      if (!result.ok) {
+        for (const err of result.errors) errors.push(`storefront.campaign: ${err}`);
+        continue;
+      }
+      for (const w of result.warnings) warnings.push(`storefront.campaign: ${w}`);
+      checked[CAMPAIGN_KEY] = result.checked;
+      continue;
+    }
+    if (source === 'storefront' && key === ANIMATION_KEY) {
+      // Animation Studio keys (admin/src/sections/animation-schema.js).
+      // Validated by their own schema; the server keeps them (schema
+      // merge landed — shared/config-schema.js normalizes them).
+      // validateAnimationObject returns checked:null on a non-object
+      // input when !ok, so guard the assignment on ok.
+      const result = validateAnimationObject(value);
+      if (!result.ok) {
+        for (const err of result.errors) errors.push(`storefront.animation: ${err}`);
+        continue;
+      }
+      for (const w of result.warnings) warnings.push(`storefront.animation: ${w}`);
+      checked[ANIMATION_KEY] = result.checked;
+      continue;
+    }
     if (source === 'storefront' && key === 'cart') {
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
         errors.push('storefront.cart: expected an object.');

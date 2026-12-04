@@ -16,6 +16,11 @@
 // - `keys` are storefront config keys (shared/config-schema.js). `cart.*`
 //   entries use the shared/cart-schema.js namespace and are spelled
 //   `cart.<key>` so the admin knows they live under config.cart.
+// - Studio keys are spelled `<studio>.<path>` (typography.elements.*,
+//   appearance.components.*, campaign.*, animation.surfaces.*). They are
+//   informational — the pane routes by `component` via
+//   CLICK_MAP_TO_APPEARANCE (appearance-schema.js) and the section's own
+//   mapping; the keys are shown as the selection's status text.
 // - Selectors only ever match elements the storefront itself renders
 //   (its own injected clients + native MyDesigns markup). Nothing here
 //   matches checkout/payment/account surfaces — preview never renders
@@ -31,79 +36,100 @@ export const CLICK_MAP = [
     component: 'countdown',
     label: 'Countdown',
     selectors: ['.ldd-countdown-tile', '.ldd-countdown', '.dh-b-ctile', '.dh-b-countdown'],
-    keys: ['countdown', 'deadline', 'campaignTimerLabel', 'campaignClock', 'campaignClockText', 'campaignFontSize'],
+    keys: ['countdown', 'deadline', 'campaignTimerLabel', 'campaignClock', 'campaignClockText', 'campaignFontSize',
+      'typography.elements.countdown-digits', 'typography.elements.countdown-labels',
+      'appearance.components.countdown-tiles', 'campaign.countdown.*', 'animation.surfaces.banner.*'],
   },
   {
     component: 'discount-tile',
     label: 'Discount tile',
     selectors: ['.ldd-discount-tile', '.dh-b-tile'],
-    keys: ['campaignDiscount', 'campaignDiscountLabel', 'campaignTile', 'campaignTileText'],
+    keys: ['campaignDiscount', 'campaignDiscountLabel', 'campaignTile', 'campaignTileText',
+      'typography.elements.discount-tile', 'appearance.components.badges', 'campaign.tile.*'],
   },
   {
     component: 'campaign-bubble',
     label: 'Campaign speech bubble',
     selectors: ['.ldd-campaign-bubble', '.dh-b-bubble'],
-    keys: ['campaignBubble', 'campaignBubbleText'],
+    keys: ['campaignBubble', 'campaignBubbleText',
+      'typography.elements.beans-bubble', 'appearance.components.speech-bubbles', 'campaign.mascot.*'],
   },
   {
     component: 'campaign',
     label: 'Campaign headline',
     selectors: ['.ldd-campaign', '.dh-b-headline', '.dh-b-subtitle'],
-    keys: ['campaignTitle', 'campaignSubtitle', 'campaignBg', 'campaignBg2', 'campaignText', 'campaignGlow'],
+    keys: ['campaignTitle', 'campaignSubtitle', 'campaignBg', 'campaignBg2', 'campaignText', 'campaignGlow',
+      'typography.elements.promo-headline', 'typography.elements.promo-subtitle',
+      'appearance.components.banners'],
   },
   {
     component: 'banner',
     label: 'Announcement banner',
     selectors: ['#ldd-banner', '.ldd-banner-message', '.dh-b-announce', '.dh-banner3d'],
-    keys: ['banner', 'bannerHeight', 'bannerColor', 'bannerLink', 'message', 'bannerExtra', 'bannerRotation', 'banner3dEnabled', 'banner3dPreset'],
+    keys: ['banner', 'bannerHeight', 'bannerColor', 'bannerLink', 'message', 'bannerExtra', 'bannerRotation', 'banner3dEnabled', 'banner3dPreset',
+      'appearance.components.banners', 'animation.surfaces.banner.*'],
   },
   {
     component: 'beans',
     label: 'Beans mascot',
     selectors: ['#ldd-v2 .dock', '#ldd-v2', '.ldd-beans', '[data-dh-beans]', '.dh-b-beans'],
-    keys: ['beans', 'beansSize', 'beansBottom', 'beansLeft', 'beansIdleSeconds', 'beansBubbleSeconds', 'quotes', 'beansCinematic'],
+    keys: ['beans', 'beansSize', 'beansBottom', 'beansLeft', 'beansIdleSeconds', 'beansBubbleSeconds', 'quotes', 'beansCinematic',
+      'appearance.components.speech-bubbles', 'animation.surfaces.beans.*'],
   },
   {
     component: 'cart',
     label: 'View Cart button',
     selectors: ['#dh-view-cart', '[data-dh-cart-slot]'],
-    keys: ['cart.enabled', 'cart.icon', 'cart.shape', 'cart.size', 'cart.colors', 'cart.typography', 'cart.counter', 'cart.modalCopy', 'cart.modalBeans', 'cart.modalAnimation'],
+    keys: ['cart.enabled', 'cart.icon', 'cart.shape', 'cart.size', 'cart.colors', 'cart.typography', 'cart.counter', 'cart.modalCopy', 'cart.modalBeans', 'cart.modalAnimation',
+      'appearance.components.buttons', 'animation.surfaces.cart.*'],
   },
   {
     component: 'welcome',
     label: 'Welcome popup',
     selectors: ['.ldd-welcome', '[data-dh-welcome]'],
-    keys: ['welcome', 'welcomeTitle', 'welcomeText', 'welcomeButton', 'welcomeDelay'],
+    keys: ['welcome', 'welcomeTitle', 'welcomeText', 'welcomeButton', 'welcomeDelay',
+      'typography.elements.popups', 'appearance.components.popups', 'animation.surfaces.popups.*'],
   },
   {
     component: 'product-card',
     label: 'Product card',
     selectors: ['a[href^="/products/"]', '[data-dh-product-card]', '.ldd-product-card'],
-    keys: ['imageShape', 'imageGlow', 'neonTitleSize', 'neonBodySize', 'centerProductTitles', 'shockwave', 'shockwaveHeadline', 'shockwaveDiscountColor', 'shockwaveGlowColor'],
+    keys: ['imageShape', 'imageGlow', 'neonTitleSize', 'neonBodySize', 'centerProductTitles', 'shockwave', 'shockwaveHeadline', 'shockwaveDiscountColor', 'shockwaveGlowColor',
+      'typography.elements.product-title', 'typography.elements.product-description', 'typography.elements.product-price', 'typography.elements.badges', 'typography.elements.listing-stats',
+      'appearance.components.product-cards', 'appearance.components.product-images', 'appearance.components.badges',
+      'animation.surfaces.productCards.*'],
   },
   {
     component: 'search',
     label: 'Search',
     selectors: ['[data-dh-search]', '.ldd-search-btn', '.ldd-search-modal'],
-    keys: ['shopSearch'],
+    keys: ['shopSearch', 'appearance.components.navigation'],
   },
   {
     component: 'back-top',
     label: 'Back-to-top button',
     selectors: ['#ldd-back-top', '.ldd-back-top', '[data-dh-back-top]'],
-    keys: ['backTop'],
+    keys: ['backTop', 'appearance.components.buttons'],
   },
   {
     component: 'nav',
     label: 'Navigation',
     selectors: ['nav.ldd-dark-header', 'header nav', 'nav'],
-    keys: ['neonButtons', 'neonButtonGap', 'neonButtonPadding', 'neonButtonRadius', 'neonButtonSize', 'neonPrimary', 'neonAccent'],
+    keys: ['neonButtons', 'neonButtonGap', 'neonButtonPadding', 'neonButtonRadius', 'neonButtonSize', 'neonPrimary', 'neonAccent',
+      'typography.elements.navigation', 'appearance.components.navigation', 'animation.surfaces.navigation.*'],
   },
   {
     component: 'button',
     label: 'Button',
     selectors: ['button', 'a.ldd-button', '[role="button"]'],
-    keys: ['neonButtons', 'neonButtonGlow', 'neonButtonGap', 'neonButtonPadding', 'neonButtonRadius', 'neonButtonSize', 'neonButtonDarkBg', 'neonButtonDarkText', 'neonButtonLightBg', 'neonButtonLightText'],
+    keys: ['neonButtons', 'neonButtonGlow', 'neonButtonGap', 'neonButtonPadding', 'neonButtonRadius', 'neonButtonSize', 'neonButtonDarkBg', 'neonButtonDarkText', 'neonButtonLightBg', 'neonButtonLightText',
+      'typography.elements.buttons', 'appearance.components.buttons', 'animation.surfaces.buttons.*'],
+  },
+  {
+    component: 'footer',
+    label: 'Footer',
+    selectors: ['footer', '.dh-footer'],
+    keys: ['typography.elements.footer.*'],
   },
 ];
 
