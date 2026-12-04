@@ -8,13 +8,18 @@
 // OPEN ITEM (P0, see docs/PARITY.md): the original embeds the two chart
 // images as ~1.1 MB of inline data:image/webp in line 5976. Per
 // ARCHITECTURE.md principle 2 (no base64 assets in Worker code) the P0 port
-// references versioned asset URLs instead. The chart image files do not
-// exist in the repo yet — supply them at:
+// references same-origin asset URLs instead, served by the worker route
+// /assets/size-chart/* (storefront/src/index.js step 2b), which 302s to the
+// versioned GitHub-raw URL — the same pattern as the Beans aliases. The
+// chart image files exist in the repo at
 //   assets/size-chart/gildan-5000-in.webp
 //   assets/size-chart/gildan-5000-cm.webp
-// (exported from the originals' embedded images) before any staging deploy
-// that enables shopSizeChart. Until then the dialog opens with the image
-// alt text + the "reference only" note, and logs a console warning.
+// (exported from the originals' embedded images). They are NOT on the
+// `studio-v1.8-dev` branch yet (binary push is not possible from the
+// sandbox) — until they are pushed there, the 302 target 404s upstream and
+// the dialog opens with the image alt text + the "reference only" note, and
+// logs a console warning. At the v1.8 merge, flip SIZE_CHART_BRANCH in
+// storefront/src/assets.js from 'studio-v1.8-dev' to 'main'.
 
 export const SIZE_CHART_ASSETS = {
   in: '/assets/size-chart/gildan-5000-in.webp',

@@ -121,7 +121,8 @@ worker :18092, runs jsdom). Run on 2026-12-04: **17 PASS, 0 FAIL,
   serves the real ESM cart.js + module init exactly as a browser would
   receive it, but the runner loads the same served source and evaluates it
   in-window with `export` keywords stripped (test-only transform in
-  `run-acceptance.js`) and calls `initCartSlot()` as inject.js will.
+  `run-acceptance.js`) and calls `initCartSlot()` as the esbuild client
+  bundle entry (`storefront/src/client-entry.js`, cart first) will.
 - jsdom implements `HTMLDialogElement` but **not** `showModal()`/`close()`.
   cart.js falls back to `setAttribute('open','')` when `showModal` throws,
   so jsdom exercises the **fallback path**, not native dialog show. Escape
@@ -160,17 +161,18 @@ worker :18092, runs jsdom). Run on 2026-12-04: **17 PASS, 0 FAIL,
   `/cart` is a 404 and must never be navigated to).
 - `localStorage` in cart.js: only the `store_cart` read inside
   `readNativeCartItems` (+ comments). No legacy `ldd-*` keys, no favorites.
-- Imports in cart.js: **zero** (no dependency on workstream A's files).
-  Cart Appearance defaults are defined locally with a TODO to import from
-  `shared/cart-schema.js` at integration (that file does not exist yet —
-  A has written `shared/config-schema.js` + `shared/icons.js` only).
+- Imports in cart.js: **one** — `{ cartDefaults, normalizeCart }` from
+  `shared/cart-schema.js` (the unified cart schema; the old TODO to import
+  it at integration is done — cart.js line 64). No dependency on other
+  workstream files.
 
-## Integration point for workstream A (exact — do not improvise)
-cart.js is self-contained and importable by `storefront/src/inject.js` as:
+## Integration point (done — esbuild client bundle, `inject.js` deleted 2026-12-04)
+cart.js is imported by `storefront/src/clients/index.js` (`cart: initCartSlot`,
+first in `CLIENT_ORDER`) and booted by `storefront/src/client-entry.js` as:
 ```js
-import { initCartSlot } from './clients/cart.js';
-// …inside the client-bundle serializer, after the slot exists in the DOM:
-initCartSlot(config); // config may be the whole storefront config; cart.js reads config.cart
+import { initCartSlot } from './cart.js'; // via clients/index.js registry
+// …inside the client-bundle entry, after the slot exists in the DOM:
+run('cart', () => R.cart(c)); // c is the storefront config; cart.js reads config.cart
 ```
 Server-side slot hook — add to `storefront/src/enhance.js`
 (HTMLRewriter pipeline; A owns this file, C must not edit it):

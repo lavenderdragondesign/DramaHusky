@@ -2,6 +2,8 @@
 // Order (original line 2, exact):
 //   1. Google verification /google054e566d33b5b149.html (GET/HEAD)
 //   2. /__ldd/beans.gif | /__ldd/beans.png (GET/HEAD, compat aliases)
+//   2b. /assets/size-chart/* (GET/HEAD, 302 to versioned GitHub-raw URL;
+//       same pattern as Beans, allowlisted filenames only)
 //   3. /ldd-control + /ldd-control/settings (admin shell + settings API)
 //   4. Policy pages (light-mode style injection)
 //   5. Custom pages (/faq, /shipping, /blog; /ldd-* -> canonical 302s)
@@ -15,10 +17,10 @@
 import {
   GOOGLE_VERIFICATION_PATH, GOOGLE_VERIFICATION_BODY, BEANS_PATHS,
   CUSTOM_PAGE_KEYS, CANONICAL_REDIRECTS, isEnhancePath, isProtected,
-  isPassthroughExt, isPolicyPage,
+  isPassthroughExt, isPolicyPage, isSizeChartPath,
 } from './routes.js';
 import { loadConfig, isSafeMode } from './config.js';
-import { beansAliasResponse } from './assets.js';
+import { beansAliasResponse, sizeChartAliasResponse } from './assets.js';
 import { handleAdmin, handleSettings } from './admin.js';
 import { customPage } from './pages.js';
 import { enhanceResponse, enhancePolicyPage } from './enhance.js';
@@ -36,6 +38,16 @@ export default {
     // 2. Beans compat aliases.
     if ((request.method === 'GET' || request.method === 'HEAD') && BEANS_PATHS.includes(pathname)) {
       return beansAliasResponse(request);
+    }
+
+    // 2b. Size-chart assets. Same pattern as Beans (302 to the versioned
+    // GitHub-raw URL); placed before the passthrough gate because
+    // /assets/size-chart/* is not an enhancement path and would otherwise
+    // fall through to the origin and 404. Served regardless of safe mode,
+    // exactly like the Beans aliases (safe mode only bypasses enhancement;
+    // the dialog is never injected in safe mode, so nothing requests these).
+    if ((request.method === 'GET' || request.method === 'HEAD') && isSizeChartPath(pathname)) {
+      return sizeChartAliasResponse(request);
     }
 
     // 3. Admin.

@@ -6,6 +6,12 @@ export const GOOGLE_VERIFICATION_BODY = 'google-site-verification: google054e566
 
 export const BEANS_PATHS = ['/__ldd/beans.gif', '/__ldd/beans.png'];
 
+// Size-chart assets: same-origin route /assets/size-chart/* (see assets.js
+// sizeChartAliasResponse). Only the two allowlisted filenames are served;
+// anything else under the prefix is a 404, never a redirect.
+export const SIZE_CHART_PREFIX = '/assets/size-chart/';
+export function isSizeChartPath(pathname) { return pathname.startsWith(SIZE_CHART_PREFIX); }
+
 // 11-path enhancement allowlist (original line 2, verbatim set).
 export const ENHANCE_PATHS = ['/', '/products', '/collections', '/about', '/contact', '/faq', '/shipping', '/blog', '/ldd-faq', '/ldd-shipping', '/ldd-blog'];
 export const ENHANCE_RE = /^\/(?:$|products(?:\/[^/]+)?\/?$|collections(?:\/[^/]+)?\/?$|(?:about|contact)\/?$)/i;
