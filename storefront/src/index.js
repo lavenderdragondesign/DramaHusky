@@ -54,7 +54,7 @@ export default {
     }
 
     // 3. Admin.
-    if (pathname === '/ldd-control' || pathname === '/ldd-control/') return handleAdmin(request, env);
+    if (pathname === '/studio' || pathname === '/studio/' || pathname === '/ldd-control' || pathname === '/ldd-control/') return handleAdmin(request, env);
     if (pathname === '/ldd-control/settings') return handleSettings(request, env);
 
     // 3b. Live Design Studio preview (private, cookie-authenticated).
